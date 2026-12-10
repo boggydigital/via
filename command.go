@@ -21,11 +21,15 @@ type Command struct {
 // Invalid names and values are recorded in the command's error list
 // and surface from the server's Serve().
 func (c *Command) Param(name string, opts Opt, values ...string) *Command {
+
 	name = strings.TrimSpace(name)
+
 	param := &parameter{name: name, opts: opts, errs: make([]error, 0, 1)}
-	if name == "" {
+
+	switch name {
+	case "":
 		c.errs = append(c.errs, ErrParameterNameEmpty)
-	} else {
+	default:
 		for _, p := range c.parameters {
 			if p.name == name {
 				c.errs = append(c.errs, ErrParameterNameDuplicate(name))
@@ -33,10 +37,12 @@ func (c *Command) Param(name string, opts Opt, values ...string) *Command {
 			}
 		}
 	}
+
 	c.parameters = append(c.parameters, param)
 	if len(values) > 0 {
 		param.setValues(values...)
 	}
+
 	return c
 }
 

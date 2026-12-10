@@ -15,39 +15,36 @@ const (
 	BuiltinVersion
 )
 
-func helpHandler(server *Server) Handler {
-	return func(u *url.URL) error {
-		if cmdName := u.Query().Get("command"); cmdName != "" {
-			cmd, err := server.matchCommand(cmdName)
-			if err != nil {
-				return err
-			}
-			if cmd == nil {
-				return ErrCommandVerbUnknown(cmdName)
-			}
-			server.printHelp(cmd)
-			return nil
+const (
+	helpDescription    = "Use help '<command>' to learn more about a command."
+	versionDescription = "Print the application version."
+)
+
+func (s *Server) helpHandler(u *url.URL) error {
+
+	var cmd *Command
+	var err error
+
+	if cmdName := u.Query().Get("command"); cmdName != "" {
+
+		cmd, err = s.matchCommand(cmdName)
+		if err != nil {
+			return err
 		}
-		server.printHelp(nil)
-		return nil
+
+		if cmd == nil {
+			return ErrCommandVerbUnknown(cmdName)
+		}
 	}
+
+	s.printHelp(cmd)
+
+	return nil
 }
 
-func versionHandler(server *Server) Handler {
-	return func(u *url.URL) error {
-		fmt.Println(versionLine(server.appName))
-		return nil
-	}
-}
-
-func helpDescription(server *Server) []string {
-	return []string{
-		fmt.Sprintf("Run '%s help <command>' to learn more about a command.", server.appName),
-	}
-}
-
-var versionDescription = []string{
-	"Print the application version.",
+func (s *Server) versionHandler(_ *url.URL) error {
+	fmt.Println(versionLine(s.appName))
+	return nil
 }
 
 // builtinCommand creates a built-in command.
@@ -56,11 +53,11 @@ var versionDescription = []string{
 func builtinCommand(name BuiltinCommand, server *Server) error {
 	switch name {
 	case BuiltinHelp:
-		cmd := server.Cmd("help", helpHandler(server), helpDescription(server)...)
+		cmd := server.Cmd("help", server.helpHandler, helpDescription)
 		cmd.Param("command", OptDefaultArg)
 		return nil
 	case BuiltinVersion:
-		server.Cmd("version", versionHandler(server), versionDescription...)
+		server.Cmd("version", server.versionHandler, versionDescription)
 		return nil
 	default:
 		return ErrBuiltinUnknown
