@@ -1,6 +1,7 @@
 package via
 
 import (
+	"fmt"
 	"net/url"
 )
 
@@ -10,6 +11,8 @@ type BuiltinCommand int
 const (
 	// BuiltinHelp prints usage and the command list.
 	BuiltinHelp BuiltinCommand = iota + 1
+	// BuiltinVersion prints the app name, version, and vcs revision.
+	BuiltinVersion
 )
 
 // builtinCommand creates a Command for a built-in.
@@ -35,6 +38,16 @@ func builtinCommand(name BuiltinCommand, server *Server) (*Command, error) {
 			verbs = append(verbs, c.name)
 		}
 		cmd.Param("command", OptDefaultArg, verbs...)
+		return cmd, nil
+	case BuiltinVersion:
+		cmd := &Command{
+			name: "version",
+			handler: func(u *url.URL) error {
+				fmt.Println(versionLine(server.appName))
+				return nil
+			},
+			errs: make([]error, 0, 1),
+		}
 		return cmd, nil
 	}
 	return nil, ErrBuiltinUnknown
