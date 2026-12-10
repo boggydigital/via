@@ -113,6 +113,15 @@ func (s *Server) defaultCommand() *Command {
 	return nil
 }
 
+// suggestCommand finds the closest command verb to the token.
+func (s *Server) suggestCommand(token string) string {
+	verbs := make([]string, 0, len(s.commands))
+	for _, c := range s.commands {
+		verbs = append(verbs, c.name)
+	}
+	return matchSuggestion(token, verbs)
+}
+
 // matchCommand matches the command against the prefix.
 // Exact > unique prefix match, case-insensitive.
 // Returns (command, nil) if matched, (nil, nil) if no match,
@@ -233,6 +242,16 @@ func (s *Server) Serve(args []string) error {
 	if err != nil {
 		if errors.Is(err, ErrMissingArgs) || errors.Is(err, ErrUnknownCommand) {
 			slog.Warn("via: usage", "err", err)
+			for _, arg := range args {
+				token := strings.TrimSpace(arg)
+				if token == "" {
+					continue
+				}
+				if suggestion := s.suggestCommand(token); suggestion != "" {
+					fmt.Printf("Did you mean %q?\n\n", suggestion)
+				}
+				break
+			}
 			s.printAppHelp()
 		} else {
 			slog.Error("via: parse failed", "err", err)
