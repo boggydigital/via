@@ -65,15 +65,15 @@ func readEnvArgs(server *Server, req *request) error {
 			if len(param.values) > 0 {
 				name, err := uniquePrefix(param.values, v, "value")
 				if err != nil {
-					return ErrAmbiguousEnvValue(v, param.name, envKey, err)
+					return ErrEnvValAmbiguous(v, param.name, envKey, err)
 				}
 				if name == "" {
-					return ErrInvalidEnvValue(v, param.name, envKey)
+					return ErrEnvValInvalid(v, param.name, envKey)
 				}
 				v = name
 			}
 			if err := param.validateIntConstraint(v); err != nil {
-				return ErrInvalidEnvValue(v, param.name, envKey)
+				return ErrEnvValInvalid(v, param.name, envKey)
 			}
 			req.arguments[param.name] = append(req.arguments[param.name], v)
 		}

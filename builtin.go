@@ -37,5 +37,5 @@ func builtinCommand(name BuiltinCommand, server *Server) (*Command, error) {
 		cmd.Param("command", OptDefaultArg, verbs...)
 		return cmd, nil
 	}
-	return nil, ErrUnknownBuiltin
+	return nil, ErrBuiltinUnknown
 }

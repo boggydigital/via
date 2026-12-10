@@ -61,7 +61,7 @@ func (p *parser) parse(args []string) (*request, error) {
 		tokens = append(tokens, arg)
 	}
 	if len(tokens) == 0 {
-		return nil, ErrMissingArgs
+		return nil, ErrArgsMissing
 	}
 	consumed, err := p.parseCommand(tokens[0])
 	if err != nil {
@@ -102,7 +102,7 @@ func (p *parser) parseCommand(token string) (bool, error) {
 	} else {
 		command = p.server.defaultCommand()
 		if command == nil {
-			return false, ErrUnknownCommand
+			return false, ErrCommandUnknown
 		}
 	}
 	p.command = command
@@ -136,7 +136,7 @@ func (p *parser) step(token string) error {
 			return err
 		}
 		if len(active.values) == 0 && !active.allowsDashedValues() {
-			return ErrUnknownToken(token)
+			return ErrTokenUnknown(token)
 		}
 		return p.consumeValue(active, token)
 	}
@@ -149,7 +149,7 @@ func (p *parser) step(token string) error {
 }
 
 // activeParameter returns the active parameter, or the default argument when
-// no parameter is active. Returns ErrUnknownToken when there is neither.
+// no parameter is active. Returns ErrTokenUnknown when there is neither.
 func (p *parser) activeParameter(token string) (*parameter, error) {
 	if p.active != nil {
 		return p.active, nil
@@ -160,7 +160,7 @@ func (p *parser) activeParameter(token string) (*parameter, error) {
 			return param, nil
 		}
 	}
-	return nil, ErrUnknownToken(token)
+	return nil, ErrTokenUnknown(token)
 }
 
 // consumeValue consumes a value for the active parameter.
@@ -168,7 +168,7 @@ func (p *parser) activeParameter(token string) (*parameter, error) {
 // token is replaced with the canonical value.
 func (p *parser) consumeValue(active *parameter, raw string) error {
 	if active.isFlag() {
-		return ErrFlagTakesNoValue(active.name)
+		return ErrFlagTakesNoVal(active.name)
 	}
 	if len(active.values) > 0 {
 		name, err := uniquePrefix(active.values, raw, "value")
@@ -176,12 +176,12 @@ func (p *parser) consumeValue(active *parameter, raw string) error {
 			return err
 		}
 		if name == "" {
-			return ErrInvalidValue(raw, active.name)
+			return ErrValInvalid(raw, active.name)
 		}
 		raw = name
 	}
 	if err := active.validateIntConstraint(raw); err != nil {
-		return ErrInvalidValue(raw, active.name)
+		return ErrValInvalid(raw, active.name)
 	}
 	p.request.arguments[active.name] = append(p.request.arguments[active.name], raw)
 	return nil
@@ -213,13 +213,13 @@ func (p *parser) validate() error {
 			}
 		} else {
 			if len(p.request.arguments[param.name]) == 0 {
-				return ErrRequiredArgumentMissing(param.name)
+				return ErrRequiredArgMissing(param.name)
 			}
 		}
 	}
 	for _, param := range p.command.parameters {
 		if !param.allowsMultipleValues() && len(p.request.arguments[param.name]) > 1 {
-			return ErrSingleValueParameter(param.name)
+			return ErrParameterSingleVal(param.name)
 		}
 	}
 	var exclusive []*parameter
@@ -239,7 +239,7 @@ func (p *parser) validate() error {
 		for _, param := range present {
 			names = append(names, param.name)
 		}
-		return ErrExclusiveArguments(names...)
+		return ErrArgsExclusive(names...)
 	}
 	return nil
 }

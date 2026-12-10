@@ -48,13 +48,13 @@ func (p *parameter) setValues(values ...string) *parameter {
 	invalid := false
 	for _, v := range values {
 		if strings.TrimSpace(v) == "" {
-			p.errs = append(p.errs, ErrValueEmpty)
+			p.errs = append(p.errs, ErrValEmpty)
 			invalid = true
 		} else if strings.Contains(v, ",") {
-			p.errs = append(p.errs, ErrValueContainsComma(v))
+			p.errs = append(p.errs, ErrValContainsComma(v))
 			invalid = true
 		} else if seen[v] {
-			p.errs = append(p.errs, ErrValueDuplicate(v))
+			p.errs = append(p.errs, ErrValDuplicate(v))
 			invalid = true
 		}
 		seen[v] = true

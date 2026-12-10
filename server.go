@@ -47,7 +47,7 @@ func (s *Server) addCommand(verb string, handler Handler, def bool, descriptions
 	} else {
 		for _, c := range s.commands {
 			if c.name == verb {
-				s.errs = append(s.errs, ErrDuplicateCommandVerb(verb))
+				s.errs = append(s.errs, ErrCommandVerbDuplicate(verb))
 				break
 			}
 		}
@@ -57,6 +57,50 @@ func (s *Server) addCommand(verb string, handler Handler, def bool, descriptions
 	}
 	s.commands = append(s.commands, command)
 	return command
+}
+
+// Alias registers aliases for a command. Invalid verbs and aliases are
+// recorded and surface from Serve().
+func (s *Server) Alias(verb string, aliases ...string) *Server {
+	verb = strings.TrimSpace(verb)
+	if verb == "" {
+		s.errs = append(s.errs, ErrCommandVerbEmpty)
+		return s
+	}
+	command := s.commandByVerb(verb)
+	if command == nil {
+		s.errs = append(s.errs, ErrCommandVerbUnknown(verb))
+		return s
+	}
+	for _, alias := range aliases {
+		alias = strings.TrimSpace(alias)
+		if alias == "" {
+			s.errs = append(s.errs, ErrAliasEmpty())
+			continue
+		}
+		duplicate := false
+		for _, c := range s.commands {
+			if c.name == alias {
+				duplicate = true
+				break
+			}
+			for _, a := range c.aliases {
+				if a == alias {
+					duplicate = true
+					break
+				}
+			}
+			if duplicate {
+				break
+			}
+		}
+		if duplicate {
+			s.errs = append(s.errs, ErrAliasDuplicate(alias))
+			continue
+		}
+		command.aliases = append(command.aliases, alias)
+	}
+	return s
 }
 
 // ensureBuiltins adds the builtin commands listed in NewServer.
@@ -88,7 +132,7 @@ func (s *Server) addBuiltins(names ...BuiltinCommand) {
 			}
 		}
 		if duplicate {
-			s.errs = append(s.errs, ErrDuplicateCommandVerb(command.name))
+			s.errs = append(s.errs, ErrCommandVerbDuplicate(command.name))
 			continue
 		}
 		s.commands = append(s.commands, command)
@@ -123,22 +167,28 @@ func (s *Server) suggestCommand(token string) string {
 }
 
 // matchCommand matches the command against the prefix.
-// Exact > unique prefix match, case-insensitive.
+// Matches command verbs and aliases. Exact > unique prefix match, case-insensitive.
 // Returns (command, nil) if matched, (nil, nil) if no match,
 // or (nil, error) if ambiguous.
 func (s *Server) matchCommand(prefix string) (*Command, error) {
-	verbs := make([]string, 0, len(s.commands))
+	names := make([]string, 0, len(s.commands))
+	nameToCmd := make(map[string]*Command, len(s.commands))
 	for _, c := range s.commands {
-		verbs = append(verbs, c.name)
+		names = append(names, c.name)
+		nameToCmd[c.name] = c
+		for _, a := range c.aliases {
+			names = append(names, a)
+			nameToCmd[a] = c
+		}
 	}
-	name, err := uniquePrefix(verbs, prefix, "command")
+	name, err := uniquePrefix(names, prefix, "command")
 	if err != nil {
 		return nil, err
 	}
 	if name == "" {
 		return nil, nil
 	}
-	return s.commandByVerb(name), nil
+	return nameToCmd[name], nil
 }
 
 // matchParameter matches the parameter against the prefix.
@@ -176,7 +226,7 @@ func (s *Server) validate() []error {
 		for _, c := range defaults {
 			names = append(names, c.name)
 		}
-		errs = append(errs, ErrMultipleDefaultCommands(names...))
+		errs = append(errs, ErrDefaultCommandsMultiple(names...))
 	}
 	for _, c := range s.commands {
 		var defaultArguments []*parameter
@@ -190,17 +240,17 @@ func (s *Server) validate() []error {
 			for _, p := range defaultArguments {
 				names = append(names, p.name)
 			}
-			errs = append(errs, ErrMultipleDefaultArguments(c.name, names...))
+			errs = append(errs, ErrDefaultArgsMultiple(c.name, names...))
 		}
 		for _, p := range c.parameters {
 			if p.isDefaultArgument() && p.isFlag() {
-				errs = append(errs, ErrDefaultArgumentCannotBeFlag(c.name, p.name))
+				errs = append(errs, ErrDefaultArgCannotBeFlag(c.name, p.name))
 			}
 			if p.isFlag() && len(p.values) > 0 {
-				errs = append(errs, ErrFlagCannotHaveValues(c.name, p.name))
+				errs = append(errs, ErrFlagVal(c.name, p.name))
 			}
 			if p.isFirstValueDefault() && len(p.values) == 0 {
-				errs = append(errs, ErrFirstValueIsDefaultRequiresValues(c.name, p.name))
+				errs = append(errs, ErrFirstValIsDefaultRequiresVals(c.name, p.name))
 			}
 		}
 	}
@@ -240,7 +290,7 @@ func (s *Server) Serve(args []string) error {
 	p := newParser(s)
 	req, err := p.parse(args)
 	if err != nil {
-		if errors.Is(err, ErrMissingArgs) || errors.Is(err, ErrUnknownCommand) {
+		if errors.Is(err, ErrArgsMissing) || errors.Is(err, ErrCommandUnknown) {
 			slog.Warn("via: usage", "err", err)
 			for _, arg := range args {
 				token := strings.TrimSpace(arg)
@@ -261,10 +311,10 @@ func (s *Server) Serve(args []string) error {
 	command := s.commandByVerb(req.command)
 	if command == nil {
 		s.printAppHelp()
-		return ErrUnknownCommand
+		return ErrCommandUnknown
 	}
 	if command.handler == nil {
-		return ErrNoHandler(req.command)
+		return ErrCommandHandlerMissing(req.command)
 	}
 	u := req.Url()
 	slog.Debug("via: url built", "url", u.String())

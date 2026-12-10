@@ -32,7 +32,7 @@ func uniquePrefix(items []string, prefix, kind string) (string, error) {
 		return matches[0], nil
 	default:
 		sort.Strings(matches)
-		return "", ErrAmbiguous(kind, prefix, matches...)
+		return "", ErrMatchAmbiguous(kind, prefix, matches...)
 	}
 }
 

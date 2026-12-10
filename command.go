@@ -13,6 +13,7 @@ type Command struct {
 	handler    Handler
 	isDefault  bool
 	parameters []*parameter
+	aliases    []string
 	errs       []error
 }
 
@@ -27,7 +28,7 @@ func (c *Command) Param(name string, opts Opt, values ...string) *Command {
 	} else {
 		for _, p := range c.parameters {
 			if p.name == name {
-				c.errs = append(c.errs, ErrDuplicateParameterName(name))
+				c.errs = append(c.errs, ErrParameterNameDuplicate(name))
 				break
 			}
 		}
