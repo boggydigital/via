@@ -199,7 +199,7 @@ func (s *Server) validate() []error {
 			if p.isFlag() && len(p.values) > 0 {
 				errs = append(errs, ErrFlagCannotHaveValues(c.name, p.name))
 			}
-			if p.firstValueIsDefault() && len(p.values) == 0 {
+			if p.isFirstValueDefault() && len(p.values) == 0 {
 				errs = append(errs, ErrFirstValueIsDefaultRequiresValues(c.name, p.name))
 			}
 		}
@@ -324,10 +324,10 @@ func (s *Server) printCommandHelp(command *Command) {
 		if p.isFlag() {
 			markers = append(markers, "flag")
 		}
-		if p.isMultiple() {
+		if p.allowsMultipleValues() {
 			markers = append(markers, "supports multiple values")
 		}
-		if p.isEnvVar() {
+		if p.supportsEnvValues() {
 			markers = append(markers, "env")
 		}
 		if p.isRequired() {
@@ -346,7 +346,7 @@ func (s *Server) printCommandHelp(command *Command) {
 		if len(p.values) > 0 {
 			values := make([]string, 0, len(p.values))
 			for i, v := range p.values {
-				if p.firstValueIsDefault() && i == 0 {
+				if p.isFirstValueDefault() && i == 0 {
 					v += " (default)"
 				}
 				values = append(values, v)

@@ -5,24 +5,29 @@ import (
 )
 
 // Opt is a parameter option, expressed as a bitmask.
-// Options are combined with the bitwise OR operator.
+// Each option occupies one bit; a uint supports up to 64 options
+// (1 << 0 through 1 << 63).
 type Opt uint
 
 const (
+	// OptUnknown is reserved and never used as an option.
+	OptUnknown Opt = 1 << iota
 	// OptDefaultArg marks the parameter as the default argument.
-	OptDefaultArg Opt = 1 << 0
+	OptDefaultArg
 	// OptMultiple marks the parameter as supporting multiple values.
-	OptMultiple Opt = 1 << 1
+	OptMultiple
 	// OptEnv marks the parameter as reading from environment variables.
-	OptEnv Opt = 1 << 2
+	OptEnv
 	// OptRequired marks the parameter as required.
-	OptRequired Opt = 1 << 3
+	OptRequired
 	// OptFlag marks the parameter as a flag (presence-only, no values).
-	OptFlag Opt = 1 << 4
+	OptFlag
 	// OptExclusive marks the parameter as exclusive (at most one per command).
-	OptExclusive Opt = 1 << 5
+	OptExclusive
 	// OptFirstValDefault marks the parameter as using its first value as the default.
-	OptFirstValDefault Opt = 1 << 6
+	OptFirstValDefault
+	// OptDashVal allows an unrestricted parameter to accept dash-prefixed values.
+	OptDashVal
 )
 
 // parameter is a command parameter (e.g. id, os, no-patches).
@@ -62,20 +67,22 @@ func (p *parameter) hasOption(opt Opt) bool { return p.opts&opt != 0 }
 
 func (p *parameter) isFlag() bool { return p.hasOption(OptFlag) }
 
-func (p *parameter) isMultiple() bool { return p.hasOption(OptMultiple) }
+func (p *parameter) allowsMultipleValues() bool { return p.hasOption(OptMultiple) }
 
 func (p *parameter) isRequired() bool { return p.hasOption(OptRequired) }
 
-func (p *parameter) isEnvVar() bool { return p.hasOption(OptEnv) }
+func (p *parameter) supportsEnvValues() bool { return p.hasOption(OptEnv) }
 
 func (p *parameter) isDefaultArgument() bool { return p.hasOption(OptDefaultArg) }
 
 func (p *parameter) isExclusive() bool { return p.hasOption(OptExclusive) }
 
-func (p *parameter) firstValueIsDefault() bool { return p.hasOption(OptFirstValDefault) }
+func (p *parameter) isFirstValueDefault() bool { return p.hasOption(OptFirstValDefault) }
+
+func (p *parameter) allowsDashedValues() bool { return p.hasOption(OptDashVal) }
 
 func (p *parameter) defaultValue() (string, bool) {
-	if p.firstValueIsDefault() && len(p.values) > 0 {
+	if p.isFirstValueDefault() && len(p.values) > 0 {
 		return p.values[0], true
 	}
 	return "", false

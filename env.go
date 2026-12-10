@@ -31,7 +31,7 @@ func readEnvArgs(server *Server, req *request) error {
 		return nil
 	}
 	for _, param := range command.parameters {
-		if !param.isEnvVar() {
+		if !param.supportsEnvValues() {
 			continue
 		}
 		envKey := argEnv(server.appName, req.command, param.name)
@@ -56,7 +56,7 @@ func readEnvArgs(server *Server, req *request) error {
 			continue
 		}
 		var values []string
-		if param.isMultiple() && strings.Contains(envVal, ",") {
+		if param.allowsMultipleValues() && strings.Contains(envVal, ",") {
 			values = strings.Split(envVal, ",")
 		} else {
 			values = []string{envVal}

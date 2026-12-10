@@ -113,7 +113,9 @@ func (p *parser) parseCommand(token string) (bool, error) {
 
 // step processes a single token.
 // Dashed tokens go to the matching parameter; bare tokens go to the default
-// argument (or error if there is none).
+// argument (or error if there is none). A dashed token that matches no
+// parameter is consumed as a value only when the active parameter accepts
+// dash-prefixed values (fixed set or OptDashVal); otherwise it is an error.
 func (p *parser) step(token string) error {
 	if strings.HasPrefix(token, "-") {
 		parameter, err := p.server.matchParameter(p.command, strings.TrimLeft(token, "-"))
@@ -129,22 +131,36 @@ func (p *parser) step(token string) error {
 			}
 			return nil
 		}
-	}
-	// value path
-	active := p.active
-	if active == nil {
-		for _, param := range p.command.parameters {
-			if param.isDefaultArgument() {
-				active = param
-				break
-			}
+		active, err := p.activeParameter(token)
+		if err != nil {
+			return err
 		}
-		if active == nil {
+		if len(active.values) == 0 && !active.allowsDashedValues() {
 			return ErrUnknownToken(token)
 		}
-		p.active = active
+		return p.consumeValue(active, token)
+	}
+	// value path
+	active, err := p.activeParameter(token)
+	if err != nil {
+		return err
 	}
 	return p.consumeValue(active, token)
+}
+
+// activeParameter returns the active parameter, or the default argument when
+// no parameter is active. Returns ErrUnknownToken when there is neither.
+func (p *parser) activeParameter(token string) (*parameter, error) {
+	if p.active != nil {
+		return p.active, nil
+	}
+	for _, param := range p.command.parameters {
+		if param.isDefaultArgument() {
+			p.active = param
+			return param, nil
+		}
+	}
+	return nil, ErrUnknownToken(token)
 }
 
 // consumeValue consumes a value for the active parameter.
@@ -199,7 +215,7 @@ func (p *parser) validate() error {
 		}
 	}
 	for _, param := range p.command.parameters {
-		if !param.isMultiple() && len(p.request.arguments[param.name]) > 1 {
+		if !param.allowsMultipleValues() && len(p.request.arguments[param.name]) > 1 {
 			return ErrSingleValueParameter(param.name)
 		}
 	}
