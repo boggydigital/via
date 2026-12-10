@@ -10,6 +10,7 @@ import (
 type Server struct {
 	appName         string
 	commands        []*Command
+	descriptions    map[string][]string
 	errs            []error
 	pendingBuiltins []BuiltinCommand
 }
@@ -19,7 +20,7 @@ type Server struct {
 // (Serve), so the help command's values see all commands registered
 // by then. Invalid app names are recorded and surface from Serve().
 func NewServer(appName string, names ...BuiltinCommand) *Server {
-	s := &Server{appName: strings.TrimSpace(appName)}
+	s := &Server{appName: strings.TrimSpace(appName), descriptions: make(map[string][]string)}
 	if s.appName == "" {
 		s.errs = append(s.errs, ErrAppNameEmpty)
 	}
@@ -29,16 +30,16 @@ func NewServer(appName string, names ...BuiltinCommand) *Server {
 }
 
 // Cmd adds a command. Invalid verbs are recorded and surface from Serve().
-func (s *Server) Cmd(verb string, handler Handler) *Command {
-	return s.addCommand(verb, handler, false)
+func (s *Server) Cmd(verb string, handler Handler, descriptions ...string) *Command {
+	return s.addCommand(verb, handler, false, descriptions...)
 }
 
 // DefaultCmd adds a command as the default command. Invalid verbs are recorded and surface from Serve().
-func (s *Server) DefaultCmd(verb string, handler Handler) *Command {
-	return s.addCommand(verb, handler, true)
+func (s *Server) DefaultCmd(verb string, handler Handler, descriptions ...string) *Command {
+	return s.addCommand(verb, handler, true, descriptions...)
 }
 
-func (s *Server) addCommand(verb string, handler Handler, def bool) *Command {
+func (s *Server) addCommand(verb string, handler Handler, def bool, descriptions ...string) *Command {
 	verb = strings.TrimSpace(verb)
 	command := &Command{name: verb, handler: handler, isDefault: def, errs: make([]error, 0, 1)}
 	if verb == "" {
@@ -49,6 +50,9 @@ func (s *Server) addCommand(verb string, handler Handler, def bool) *Command {
 				s.errs = append(s.errs, ErrDuplicateCommandVerb(verb))
 				break
 			}
+		}
+		if len(descriptions) > 0 {
+			s.descriptions[verb] = descriptions
 		}
 	}
 	s.commands = append(s.commands, command)
@@ -275,16 +279,26 @@ func (s *Server) printAppHelp() {
 }
 
 func (s *Server) printCommandHelp(command *Command) {
-	fmt.Printf("Usage: %s %s", s.appName, command.name)
+	usageStr := fmt.Sprintf("Usage: %s %s", s.appName, command.name)
+
 	if len(command.parameters) > 0 {
-		fmt.Print(" [-arguments [values]]")
+		usageStr += fmt.Sprint(" [-arguments [values]]")
 	}
-	fmt.Println()
-	fmt.Println()
+	fmt.Println(usageStr)
+
+	if desc := s.descriptions[command.name]; len(desc) > 0 {
+		fmt.Println()
+		for _, line := range desc {
+			fmt.Println(line)
+		}
+		fmt.Println()
+	}
+
 	if len(command.parameters) == 0 {
 		fmt.Println("Command has no arguments.")
 		return
 	}
+
 	fmt.Println("Arguments:")
 	for _, p := range command.parameters {
 		markers := make([]string, 0, 6)
