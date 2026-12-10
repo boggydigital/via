@@ -15,40 +15,50 @@ const (
 	BuiltinVersion
 )
 
-// builtinCommand creates a Command for a built-in.
-// The help command captures the registered verbs as its parameter values,
-// so it must be created after the commands are registered.
-func builtinCommand(name BuiltinCommand, server *Server) (*Command, error) {
+func helpHandler(server *Server) Handler {
+	return func(u *url.URL) error {
+		if cmdName := u.Query().Get("command"); cmdName != "" {
+			cmd, err := server.matchCommand(cmdName)
+			if err != nil {
+				return err
+			}
+			if cmd == nil {
+				return ErrCommandVerbUnknown(cmdName)
+			}
+			server.printHelp(cmd)
+			return nil
+		}
+		server.printHelp(nil)
+		return nil
+	}
+}
+
+func versionHandler(server *Server) Handler {
+	return func(u *url.URL) error {
+		fmt.Println(versionLine(server.appName))
+		return nil
+	}
+}
+
+func helpDescription(server *Server) []string {
+	return []string{
+		fmt.Sprintf("Run '%s help <command>' to learn more about a command.", server.appName),
+	}
+}
+
+// builtinCommand creates a built-in command.
+// The help command's "command" parameter takes any input and validates at
+// runtime, so built-ins are created during server construction.
+func builtinCommand(name BuiltinCommand, server *Server) error {
 	switch name {
 	case BuiltinHelp:
-		cmd := &Command{
-			name: "help",
-			handler: func(u *url.URL) error {
-				var cmd *Command
-				if cmdName := u.Query().Get("command"); cmdName != "" {
-					cmd = server.commandByVerb(cmdName)
-				}
-				server.printHelp(cmd)
-				return nil
-			},
-			errs: make([]error, 0, 1),
-		}
-		verbs := make([]string, 0, len(server.commands))
-		for _, c := range server.commands {
-			verbs = append(verbs, c.name)
-		}
-		cmd.Param("command", OptDefaultArg, verbs...)
-		return cmd, nil
+		cmd := server.Cmd("help", helpHandler(server), helpDescription(server)...)
+		cmd.Param("command", OptDefaultArg)
+		return nil
 	case BuiltinVersion:
-		cmd := &Command{
-			name: "version",
-			handler: func(u *url.URL) error {
-				fmt.Println(versionLine(server.appName))
-				return nil
-			},
-			errs: make([]error, 0, 1),
-		}
-		return cmd, nil
+		server.Cmd("version", versionHandler(server))
+		return nil
+	default:
+		return ErrBuiltinUnknown
 	}
-	return nil, ErrBuiltinUnknown
 }

@@ -4,27 +4,31 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 )
 
 type Server struct {
-	appName         string
-	commands        []*Command
-	descriptions    map[string][]string
-	errs            []error
-	pendingBuiltins []BuiltinCommand
+	appName      string
+	commands     []*Command
+	descriptions map[string][]string
+	errs         []error
 }
 
 // NewServer creates a new server.
-// Builtin commands listed in names are added when the server is first used
-// (Serve), so the help command's values see all commands registered
-// by then. Invalid app names are recorded and surface from Serve().
+// Builtin commands listed in names are added right away, so normal
+// command duplication rules apply. Invalid app names are recorded and
+// surface from Serve().
 func NewServer(appName string, names ...BuiltinCommand) *Server {
 	s := &Server{appName: strings.TrimSpace(appName), descriptions: make(map[string][]string)}
 	if s.appName == "" {
 		s.errs = append(s.errs, ErrAppNameEmpty)
 	}
-	s.pendingBuiltins = append(s.pendingBuiltins, names...)
+	for _, name := range names {
+		if err := builtinCommand(name, s); err != nil {
+			s.errs = append(s.errs, err)
+		}
+	}
 	slog.Info("via: server created", "app", s.appName)
 	return s
 }
@@ -84,11 +88,8 @@ func (s *Server) Alias(verb string, aliases ...string) *Server {
 				duplicate = true
 				break
 			}
-			for _, a := range c.aliases {
-				if a == alias {
-					duplicate = true
-					break
-				}
+			if slices.Contains(c.aliases, alias) {
+				duplicate = true
 			}
 			if duplicate {
 				break
@@ -101,42 +102,6 @@ func (s *Server) Alias(verb string, aliases ...string) *Server {
 		command.aliases = append(command.aliases, alias)
 	}
 	return s
-}
-
-// ensureBuiltins adds the builtin commands listed in NewServer.
-// It is called before the server is used, so the help command's values see
-// all commands registered by then.
-func (s *Server) ensureBuiltins() {
-	if len(s.pendingBuiltins) == 0 {
-		return
-	}
-	names := s.pendingBuiltins
-	s.pendingBuiltins = nil
-	s.addBuiltins(names...)
-	slog.Info("via: builtins added", "count", len(names))
-}
-
-// addBuiltins adds built-in commands. Invalid built-ins are recorded and surface from Serve().
-func (s *Server) addBuiltins(names ...BuiltinCommand) {
-	for _, name := range names {
-		command, err := builtinCommand(name, s)
-		if err != nil {
-			s.errs = append(s.errs, err)
-			continue
-		}
-		duplicate := false
-		for _, c := range s.commands {
-			if c.name == command.name {
-				duplicate = true
-				break
-			}
-		}
-		if duplicate {
-			s.errs = append(s.errs, ErrCommandVerbDuplicate(command.name))
-			continue
-		}
-		s.commands = append(s.commands, command)
-	}
 }
 
 func (s *Server) commandByVerb(verb string) *Command {
@@ -171,9 +136,10 @@ func (s *Server) suggestCommand(token string) string {
 // Returns (command, nil) if matched, (nil, nil) if no match,
 // or (nil, error) if ambiguous.
 func (s *Server) matchCommand(prefix string) (*Command, error) {
-	names := make([]string, 0, len(s.commands))
-	nameToCmd := make(map[string]*Command, len(s.commands))
-	for _, c := range s.commands {
+	commands := s.commands
+	names := make([]string, 0, len(commands))
+	nameToCmd := make(map[string]*Command, len(commands))
+	for _, c := range commands {
 		names = append(names, c.name)
 		nameToCmd[c.name] = c
 		for _, a := range c.aliases {
@@ -261,7 +227,6 @@ func (s *Server) validate() []error {
 // It collects creation-time errors (empty app name, empty or duplicate verbs,
 // empty or duplicate parameter names, invalid values) and semantic validation errors.
 func (s *Server) verify() error {
-	s.ensureBuiltins()
 	errs := make([]error, 0, len(s.errs))
 	errs = append(errs, s.errs...)
 	for _, c := range s.commands {
@@ -351,12 +316,11 @@ func (s *Server) printCommandHelp(command *Command) {
 	usageStr := fmt.Sprintf("Usage: %s %s", s.appName, command.name)
 
 	if len(command.parameters) > 0 {
-		usageStr += fmt.Sprint(" [-arguments [values]]")
+		usageStr += " [-arguments [values]]"
 	}
-	fmt.Println(usageStr)
+	fmt.Println(usageStr + "\n")
 
 	if desc := s.descriptions[command.name]; len(desc) > 0 {
-		fmt.Println()
 		for _, line := range desc {
 			fmt.Println(line)
 		}
