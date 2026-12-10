@@ -46,6 +46,10 @@ func helpDescription(server *Server) []string {
 	}
 }
 
+var versionDescription = []string{
+	"Print the application version.",
+}
+
 // builtinCommand creates a built-in command.
 // The help command's "command" parameter takes any input and validates at
 // runtime, so built-ins are created during server construction.
@@ -56,7 +60,7 @@ func builtinCommand(name BuiltinCommand, server *Server) error {
 		cmd.Param("command", OptDefaultArg)
 		return nil
 	case BuiltinVersion:
-		server.Cmd("version", versionHandler(server))
+		server.Cmd("version", versionHandler(server), versionDescription...)
 		return nil
 	default:
 		return ErrBuiltinUnknown

@@ -310,6 +310,12 @@ func (s *Server) printAppHelp() {
 		}
 		fmt.Printf("  %s%s\n", c.name, marker)
 	}
+	if desc := s.descriptions["help"]; len(desc) > 0 {
+		fmt.Println()
+		for _, line := range desc {
+			fmt.Println(line)
+		}
+	}
 }
 
 func (s *Server) printCommandHelp(command *Command) {
