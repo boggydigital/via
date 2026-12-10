@@ -1,6 +1,7 @@
 package via
 
 import (
+	"strconv"
 	"strings"
 )
 
@@ -28,6 +29,8 @@ const (
 	OptFirstValDefault
 	// OptDashVal allows an unrestricted parameter to accept dash-prefixed values.
 	OptDashVal
+	// OptInt constrains parameter values to int64 (parseable via strconv.ParseInt).
+	OptInt
 )
 
 // parameter is a command parameter (e.g. id, os, no-patches).
@@ -80,6 +83,16 @@ func (p *parameter) isExclusive() bool { return p.hasOption(OptExclusive) }
 func (p *parameter) isFirstValueDefault() bool { return p.hasOption(OptFirstValDefault) }
 
 func (p *parameter) allowsDashedValues() bool { return p.hasOption(OptDashVal) }
+
+// validateIntConstraint verifies that the value parses as int64 when the
+// parameter requires int values. Returns nil otherwise.
+func (p *parameter) validateIntConstraint(value string) error {
+	if !p.hasOption(OptInt) {
+		return nil
+	}
+	_, err := strconv.ParseInt(value, 10, 64)
+	return err
+}
 
 func (p *parameter) defaultValue() (string, bool) {
 	if p.isFirstValueDefault() && len(p.values) > 0 {

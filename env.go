@@ -72,6 +72,9 @@ func readEnvArgs(server *Server, req *request) error {
 				}
 				v = name
 			}
+			if err := param.validateIntConstraint(v); err != nil {
+				return ErrInvalidEnvValue(v, param.name, envKey)
+			}
 			req.arguments[param.name] = append(req.arguments[param.name], v)
 		}
 		slog.Debug("via: env", "param", param.name, "key", envKey, "values", values)

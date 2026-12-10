@@ -180,6 +180,9 @@ func (p *parser) consumeValue(active *parameter, raw string) error {
 		}
 		raw = name
 	}
+	if err := active.validateIntConstraint(raw); err != nil {
+		return ErrInvalidValue(raw, active.name)
+	}
 	p.request.arguments[active.name] = append(p.request.arguments[active.name], raw)
 	return nil
 }
