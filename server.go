@@ -1,0 +1,325 @@
+package via
+
+import (
+	"errors"
+	"fmt"
+	"log/slog"
+	"strings"
+)
+
+type Server struct {
+	appName         string
+	commands        []*Command
+	errs            []error
+	pendingBuiltins []BuiltinCommand
+}
+
+// NewServer creates a new server.
+// Builtin commands listed in names are added when the server is first used
+// (Serve), so the help command's values see all commands registered
+// by then. Invalid app names are recorded and surface from Serve().
+func NewServer(appName string, names ...BuiltinCommand) *Server {
+	s := &Server{appName: strings.TrimSpace(appName)}
+	if s.appName == "" {
+		s.errs = append(s.errs, ErrAppNameEmpty)
+	}
+	s.pendingBuiltins = append(s.pendingBuiltins, names...)
+	slog.Info("via: server created", "app", s.appName)
+	return s
+}
+
+// Cmd adds a command. Invalid verbs are recorded and surface from Serve().
+func (s *Server) Cmd(verb string, handler Handler) *Command {
+	return s.addCommand(verb, handler, false)
+}
+
+// DefaultCmd adds a command as the default command. Invalid verbs are recorded and surface from Serve().
+func (s *Server) DefaultCmd(verb string, handler Handler) *Command {
+	return s.addCommand(verb, handler, true)
+}
+
+func (s *Server) addCommand(verb string, handler Handler, def bool) *Command {
+	verb = strings.TrimSpace(verb)
+	command := &Command{name: verb, handler: handler, isDefault: def, errs: make([]error, 0, 1)}
+	if verb == "" {
+		s.errs = append(s.errs, ErrCommandVerbEmpty)
+	} else {
+		for _, c := range s.commands {
+			if c.name == verb {
+				s.errs = append(s.errs, ErrDuplicateCommandVerb(verb))
+				break
+			}
+		}
+	}
+	s.commands = append(s.commands, command)
+	return command
+}
+
+// ensureBuiltins adds the builtin commands listed in NewServer.
+// It is called before the server is used, so the help command's values see
+// all commands registered by then.
+func (s *Server) ensureBuiltins() {
+	if len(s.pendingBuiltins) == 0 {
+		return
+	}
+	names := s.pendingBuiltins
+	s.pendingBuiltins = nil
+	s.addBuiltins(names...)
+	slog.Info("via: builtins added", "count", len(names))
+}
+
+// addBuiltins adds built-in commands. Invalid built-ins are recorded and surface from Serve().
+func (s *Server) addBuiltins(names ...BuiltinCommand) {
+	for _, name := range names {
+		command, err := builtinCommand(name, s)
+		if err != nil {
+			s.errs = append(s.errs, err)
+			continue
+		}
+		duplicate := false
+		for _, c := range s.commands {
+			if c.name == command.name {
+				duplicate = true
+				break
+			}
+		}
+		if duplicate {
+			s.errs = append(s.errs, ErrDuplicateCommandVerb(command.name))
+			continue
+		}
+		s.commands = append(s.commands, command)
+	}
+}
+
+func (s *Server) commandByVerb(verb string) *Command {
+	for _, c := range s.commands {
+		if c.name == verb {
+			return c
+		}
+	}
+	return nil
+}
+
+func (s *Server) defaultCommand() *Command {
+	for _, c := range s.commands {
+		if c.isDefault {
+			return c
+		}
+	}
+	return nil
+}
+
+// matchCommand matches the command against the prefix.
+// Exact > unique prefix match, case-insensitive.
+// Returns (command, nil) if matched, (nil, nil) if no match,
+// or (nil, error) if ambiguous.
+func (s *Server) matchCommand(prefix string) (*Command, error) {
+	verbs := make([]string, 0, len(s.commands))
+	for _, c := range s.commands {
+		verbs = append(verbs, c.name)
+	}
+	name, err := uniquePrefix(verbs, prefix, "command")
+	if err != nil {
+		return nil, err
+	}
+	if name == "" {
+		return nil, nil
+	}
+	return s.commandByVerb(name), nil
+}
+
+// matchParameter matches the parameter against the prefix.
+// Exact > unique prefix match, case-insensitive.
+// Returns (parameter, nil) if matched, (nil, nil) if no match,
+// or (nil, error) if ambiguous.
+func (s *Server) matchParameter(command *Command, prefix string) (*parameter, error) {
+	names := make([]string, 0, len(command.parameters))
+	for _, p := range command.parameters {
+		names = append(names, p.name)
+	}
+	name, err := uniquePrefix(names, prefix, "parameter")
+	if err != nil {
+		return nil, err
+	}
+	if name == "" {
+		return nil, nil
+	}
+	return command.matchParameter(name), nil
+}
+
+// validate collects semantic errors: multiple default commands, multiple
+// default arguments, a default argument that is a flag, a flag with values,
+// and FirstValueIsDefault with no values.
+func (s *Server) validate() []error {
+	var errs []error
+	var defaults []*Command
+	for _, c := range s.commands {
+		if c.isDefault {
+			defaults = append(defaults, c)
+		}
+	}
+	if len(defaults) > 1 {
+		names := make([]string, 0, len(defaults))
+		for _, c := range defaults {
+			names = append(names, c.name)
+		}
+		errs = append(errs, ErrMultipleDefaultCommands(names...))
+	}
+	for _, c := range s.commands {
+		var defaultArguments []*parameter
+		for _, p := range c.parameters {
+			if p.isDefaultArgument() {
+				defaultArguments = append(defaultArguments, p)
+			}
+		}
+		if len(defaultArguments) > 1 {
+			names := make([]string, 0, len(defaultArguments))
+			for _, p := range defaultArguments {
+				names = append(names, p.name)
+			}
+			errs = append(errs, ErrMultipleDefaultArguments(c.name, names...))
+		}
+		for _, p := range c.parameters {
+			if p.isDefaultArgument() && p.isFlag() {
+				errs = append(errs, ErrDefaultArgumentCannotBeFlag(c.name, p.name))
+			}
+			if p.isFlag() && len(p.values) > 0 {
+				errs = append(errs, ErrFlagCannotHaveValues(c.name, p.name))
+			}
+			if p.firstValueIsDefault() && len(p.values) == 0 {
+				errs = append(errs, ErrFirstValueIsDefaultRequiresValues(c.name, p.name))
+			}
+		}
+	}
+	return errs
+}
+
+// verify checks the server definitions and returns an error if any are invalid.
+// It collects creation-time errors (empty app name, empty or duplicate verbs,
+// empty or duplicate parameter names, invalid values) and semantic validation errors.
+func (s *Server) verify() error {
+	s.ensureBuiltins()
+	errs := make([]error, 0, len(s.errs))
+	errs = append(errs, s.errs...)
+	for _, c := range s.commands {
+		errs = append(errs, c.errs...)
+		for _, p := range c.parameters {
+			errs = append(errs, p.errs...)
+		}
+	}
+	errs = append(errs, s.validate()...)
+	if len(errs) > 0 {
+		err := errors.Join(errs...)
+		slog.Error("via: invalid definitions", "err", err)
+		return err
+	}
+	slog.Debug("via: definitions valid", "commands", len(s.commands))
+	return nil
+}
+
+// Serve parses args, builds the URL, and calls the command handler.
+// Usage errors (no command specified, unknown command) print the app help
+// before returning the error.
+func (s *Server) Serve(args []string) error {
+	if err := s.verify(); err != nil {
+		return err
+	}
+	p := newParser(s)
+	req, err := p.parse(args)
+	if err != nil {
+		if errors.Is(err, ErrMissingArgs) || errors.Is(err, ErrUnknownCommand) {
+			slog.Warn("via: usage", "err", err)
+			s.printAppHelp()
+		} else {
+			slog.Error("via: parse failed", "err", err)
+		}
+		return err
+	}
+	command := s.commandByVerb(req.command)
+	if command == nil {
+		s.printAppHelp()
+		return ErrUnknownCommand
+	}
+	if command.handler == nil {
+		return ErrNoHandler(req.command)
+	}
+	u := req.Url()
+	slog.Debug("via: url built", "url", u.String())
+	slog.Info("via: executing", "command", command.name)
+	if err := command.handler(u); err != nil {
+		slog.Error("via: handler failed", "command", command.name, "err", err)
+		return err
+	}
+	return nil
+}
+
+// printHelp prints app help, or command help for the given command.
+func (s *Server) printHelp(command *Command) {
+	if command == nil {
+		s.printAppHelp()
+		return
+	}
+	s.printCommandHelp(command)
+}
+
+func (s *Server) printAppHelp() {
+	fmt.Printf("Usage: %s <command> [-arguments [values]]\n\n", s.appName)
+	fmt.Println("Commands:")
+	for _, c := range s.commands {
+		marker := ""
+		if c.isDefault {
+			marker = " (default)"
+		}
+		fmt.Printf("  %s%s\n", c.name, marker)
+	}
+}
+
+func (s *Server) printCommandHelp(command *Command) {
+	fmt.Printf("Usage: %s %s", s.appName, command.name)
+	if len(command.parameters) > 0 {
+		fmt.Print(" [-arguments [values]]")
+	}
+	fmt.Println()
+	fmt.Println()
+	if len(command.parameters) == 0 {
+		fmt.Println("Command has no arguments.")
+		return
+	}
+	fmt.Println("Arguments:")
+	for _, p := range command.parameters {
+		markers := make([]string, 0, 6)
+		if p.isFlag() {
+			markers = append(markers, "flag")
+		}
+		if p.isMultiple() {
+			markers = append(markers, "supports multiple values")
+		}
+		if p.isEnvVar() {
+			markers = append(markers, "env")
+		}
+		if p.isRequired() {
+			markers = append(markers, "required")
+		}
+		if p.isExclusive() {
+			markers = append(markers, "exclusive")
+		}
+		if p.isDefaultArgument() {
+			markers = append(markers, "default argument")
+		}
+		line := p.name
+		if len(markers) > 0 {
+			line += " (" + strings.Join(markers, ", ") + ")"
+		}
+		if len(p.values) > 0 {
+			values := make([]string, 0, len(p.values))
+			for i, v := range p.values {
+				if p.firstValueIsDefault() && i == 0 {
+					v += " (default)"
+				}
+				values = append(values, v)
+			}
+			line += ", values: " + strings.Join(values, ", ")
+		}
+		fmt.Printf("  %s\n", line)
+	}
+}

@@ -1,0 +1,226 @@
+package via
+
+import (
+	"log/slog"
+	"net/url"
+	"strings"
+)
+
+// request is the parsed request — command, arguments.
+// arguments is the single source of truth: flags are stored as empty slices,
+// values as one-or-more entries.
+type request struct {
+	command   string
+	arguments map[string][]string
+}
+
+// Url builds the cli:// URL for the request.
+// Scheme cli, host via, path = command, query = arguments.
+// Flags and empty values are encoded as "true".
+// Multiple values are comma-joined.
+// Query keys are sorted for deterministic output.
+func (r *request) Url() *url.URL {
+	u := &url.URL{
+		Scheme: "cli",
+		Host:   "via",
+		Path:   r.command,
+	}
+	q := u.Query()
+	for name, values := range r.arguments {
+		val := "true"
+		if len(values) > 0 {
+			val = strings.Join(values, ",")
+		}
+		q.Set(name, val)
+	}
+	u.RawQuery = q.Encode()
+	return u
+}
+
+type parser struct {
+	server  *Server
+	request *request
+	command *Command
+	active  *parameter
+}
+
+func newParser(server *Server) *parser {
+	return &parser{server: server, request: &request{arguments: make(map[string][]string)}}
+}
+
+// parse parses raw args into a request.
+// Order matters: user-provided values are parsed first, env fills in what
+// the user didn't provide, FirstValueIsDefault fills last, and validation
+// runs last so it sees the final request.
+func (p *parser) parse(args []string) (*request, error) {
+	tokens := make([]string, 0, len(args))
+	for _, arg := range args {
+		if strings.TrimSpace(arg) == "" {
+			continue
+		}
+		tokens = append(tokens, arg)
+	}
+	if len(tokens) == 0 {
+		return nil, ErrMissingArgs
+	}
+	consumed, err := p.parseCommand(tokens[0])
+	if err != nil {
+		return nil, err
+	}
+	start := 0
+	if consumed {
+		start = 1
+	}
+	for _, token := range tokens[start:] {
+		if err := p.step(token); err != nil {
+			return nil, err
+		}
+	}
+	if err := readEnvArgs(p.server, p.request); err != nil {
+		return nil, err
+	}
+	p.fillDefaults()
+	if err := p.validate(); err != nil {
+		return nil, err
+	}
+	return p.request, nil
+}
+
+// parseCommand resolves the command from the first token.
+// Returns (true, nil) if the token was consumed as a command,
+// (false, nil) if the default command was used,
+// or (false, error) if the token is unknown.
+func (p *parser) parseCommand(token string) (bool, error) {
+	var command *Command
+	var consumed bool
+	command, err := p.server.matchCommand(token)
+	if err != nil {
+		return false, err
+	}
+	if command != nil {
+		consumed = true
+	} else {
+		command = p.server.defaultCommand()
+		if command == nil {
+			return false, ErrUnknownCommand
+		}
+	}
+	p.command = command
+	p.request.command = command.name
+	slog.Debug("via: command", "verb", command.name, "default", !consumed)
+	return consumed, nil
+}
+
+// step processes a single token.
+// Dashed tokens go to the matching parameter; bare tokens go to the default
+// argument (or error if there is none).
+func (p *parser) step(token string) error {
+	if strings.HasPrefix(token, "-") {
+		parameter, err := p.server.matchParameter(p.command, strings.TrimLeft(token, "-"))
+		if err != nil {
+			return err
+		}
+		if parameter != nil {
+			p.active = parameter
+			if parameter.isFlag() {
+				if _, ok := p.request.arguments[parameter.name]; !ok {
+					p.request.arguments[parameter.name] = []string{}
+				}
+			}
+			return nil
+		}
+	}
+	// value path
+	active := p.active
+	if active == nil {
+		for _, param := range p.command.parameters {
+			if param.isDefaultArgument() {
+				active = param
+				break
+			}
+		}
+		if active == nil {
+			return ErrUnknownToken(token)
+		}
+		p.active = active
+	}
+	return p.consumeValue(active, token)
+}
+
+// consumeValue consumes a value for the active parameter.
+// Fixed-value parameters are validated against their values and the raw
+// token is replaced with the canonical value.
+func (p *parser) consumeValue(active *parameter, raw string) error {
+	if active.isFlag() {
+		return ErrFlagTakesNoValue(active.name)
+	}
+	if len(active.values) > 0 {
+		name, err := uniquePrefix(active.values, raw, "value")
+		if err != nil {
+			return err
+		}
+		if name == "" {
+			return ErrInvalidValue(raw, active.name)
+		}
+		raw = name
+	}
+	p.request.arguments[active.name] = append(p.request.arguments[active.name], raw)
+	return nil
+}
+
+// fillDefaults applies the first value as the default for parameters
+// that have no values (user provided nothing and env didn't provide).
+func (p *parser) fillDefaults() {
+	for _, param := range p.command.parameters {
+		if len(p.request.arguments[param.name]) > 0 {
+			continue
+		}
+		if defaultValue, ok := param.defaultValue(); ok {
+			p.request.arguments[param.name] = append(p.request.arguments[param.name], defaultValue)
+			slog.Debug("via: default applied", "param", param.name, "value", defaultValue)
+		}
+	}
+}
+
+// validate checks required arguments, multiple values, and exclusivity.
+func (p *parser) validate() error {
+	for _, param := range p.command.parameters {
+		if !param.isRequired() {
+			continue
+		}
+		if param.isFlag() {
+			if _, ok := p.request.arguments[param.name]; !ok {
+				return ErrRequiredFlagMissing(param.name)
+			}
+		} else {
+			if len(p.request.arguments[param.name]) == 0 {
+				return ErrRequiredArgumentMissing(param.name)
+			}
+		}
+	}
+	for _, param := range p.command.parameters {
+		if !param.isMultiple() && len(p.request.arguments[param.name]) > 1 {
+			return ErrSingleValueParameter(param.name)
+		}
+	}
+	var exclusive []*parameter
+	for _, param := range p.command.parameters {
+		if param.isExclusive() {
+			exclusive = append(exclusive, param)
+		}
+	}
+	var present []*parameter
+	for _, param := range exclusive {
+		if _, ok := p.request.arguments[param.name]; ok {
+			present = append(present, param)
+		}
+	}
+	if len(present) > 1 {
+		names := make([]string, 0, len(present))
+		for _, param := range present {
+			names = append(names, param.name)
+		}
+		return ErrExclusiveArguments(names...)
+	}
+	return nil
+}
