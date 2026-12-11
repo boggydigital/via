@@ -35,10 +35,11 @@ const (
 
 // parameter is a command parameter (e.g. id, os, no-patches).
 type parameter struct {
-	name   string
-	opts   Opt
-	values []string
-	errs   []error
+	name        string
+	opts        Opt
+	values      []string
+	description string
+	errs        []error
 }
 
 // setValues records the allowed values. Invalid values are recorded in the

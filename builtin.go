@@ -55,11 +55,13 @@ func (s *Server) versionHandler(_ *url.URL) error {
 func builtinCommand(name BuiltinCommand, server *Server) error {
 	switch name {
 	case BuiltinHelp:
-		cmd := server.Cmd("help", server.helpHandler, helpDescription)
-		cmd.Param("command", OptDefaultArg)
+		cmd := server.Cmd("help", server.helpHandler)
+		cmd.Param("command", OptDefaultArg).
+			Describe(helpDescription, nil)
 		return nil
 	case BuiltinVersion:
-		server.Cmd("version", server.versionHandler, versionDescription)
+		server.Cmd("version", server.versionHandler).
+			Describe(versionDescription, nil)
 		return nil
 	default:
 		return ErrBuiltinUnknown

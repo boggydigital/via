@@ -869,11 +869,94 @@ func TestPrintCommandHelpPrintsDashValuesMarker(t *testing.T) {
 	testo.EqualValues(t, strings.Contains(out.String(), "id (allows -values)"), true)
 }
 
+func TestDescribePrintsCommandDescription(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Describe("The cleanup command.", nil)
+
+	var out strings.Builder
+	err := s.printCommandHelp(c, &out)
+
+	testo.Error(t, err, false)
+
+	testo.EqualValues(t, strings.Contains(out.String(), "The cleanup command."), true)
+}
+
+func TestDescribeOverwritesCommandDescription(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", nil).Describe("Original.", nil)
+
+	c.Describe("Updated.", nil)
+
+	var out strings.Builder
+	err := s.printCommandHelp(c, &out)
+
+	testo.Error(t, err, false)
+
+	testo.EqualValues(t, strings.Contains(out.String(), "Updated."), true)
+
+	testo.EqualValues(t, strings.Contains(out.String(), "Original."), false)
+}
+
+func TestDescribePrintsParameterDescription(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("id", OptInt).Describe("", map[string]string{"id": "The id to operate on."})
+
+	var out strings.Builder
+	err := s.printCommandHelp(c, &out)
+
+	testo.Error(t, err, false)
+
+	testo.EqualValues(t, strings.Contains(out.String(), "The id to operate on."), true)
+}
+
+func TestDescribePrintsMultipleDescriptionLines(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("id", OptInt).Describe("", map[string]string{"id": "First line.\nSecond line."})
+
+	var out strings.Builder
+	err := s.printCommandHelp(c, &out)
+
+	testo.Error(t, err, false)
+
+	testo.EqualValues(t, strings.Contains(out.String(), "First line."), true)
+
+	testo.EqualValues(t, strings.Contains(out.String(), "Second line."), true)
+}
+
+func TestDescribeRecordsErrorForUnknownParameter(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("id", OptInt).Describe("", map[string]string{"unknown": "The id to operate on."})
+
+	err := s.verify()
+
+	testo.Error(t, err, true)
+
+	testo.EqualValues(t, strings.Contains(err.Error(), "unknown parameter"), true)
+}
+
 func TestPrintCommandHelpPrintsDescription(t *testing.T) {
 
 	s := NewServer("myapp")
 
-	c := s.Cmd("cleanup", nil, "Deletes temp files and stale backups.")
+	c := s.Cmd("cleanup", nil).Describe("Deletes temp files and stale backups.", nil)
 
 	var out strings.Builder
 	err := s.printCommandHelp(c, &out)
@@ -887,7 +970,7 @@ func TestPrintCommandHelpPrintsMultipleDescriptionLines(t *testing.T) {
 
 	s := NewServer("myapp")
 
-	c := s.Cmd("cleanup", nil, "First line.", "Second line.")
+	c := s.Cmd("cleanup", nil).Describe("First line.\nSecond line.", nil)
 
 	var out strings.Builder
 	err := s.printCommandHelp(c, &out)
@@ -903,7 +986,7 @@ func TestPrintCommandHelpDescriptionAppearsAfterUsageBeforeArguments(t *testing.
 
 	s := NewServer("myapp")
 
-	c := s.Cmd("cleanup", nil, "Deletes temp files.")
+	c := s.Cmd("cleanup", nil).Describe("Deletes temp files.", nil)
 
 	c.Param("id", OptMultiple)
 
@@ -925,7 +1008,7 @@ func TestPrintCommandHelpPrintsDefaultCommandDescription(t *testing.T) {
 
 	s := NewServer("myapp")
 
-	c := s.DefaultCmd("cleanup", nil, "The default command.")
+	c := s.DefaultCmd("cleanup", nil).Describe("The default command.", nil)
 
 	var out strings.Builder
 	err := s.printCommandHelp(c, &out)
@@ -940,6 +1023,18 @@ type failingWriter struct{}
 func (failingWriter) Write(p []byte) (int, error) {
 
 	return 0, errors.New("write failed")
+}
+
+func TestPrintAppHelpPrintsHelpCommandDescription(t *testing.T) {
+
+	s := NewServer("myapp", BuiltinHelp)
+
+	var out strings.Builder
+	err := s.printAppHelp(&out)
+
+	testo.Error(t, err, false)
+
+	testo.EqualValues(t, strings.Contains(out.String(), "Use help '<command>' to learn more about a command."), true)
 }
 
 func TestPrintAppHelpReturnsErrorOnWriteFailure(t *testing.T) {

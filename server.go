@@ -12,13 +12,12 @@ import (
 )
 
 type Server struct {
-	appName      string
-	commands     []*Command
-	descriptions map[string][]string
-	errs         []error
-	out          io.Writer
-	errOut       io.Writer
-	getenv       func(string) string
+	appName  string
+	commands []*Command
+	errs     []error
+	out      io.Writer
+	errOut   io.Writer
+	getenv   func(string) string
 }
 
 // NewServer creates a new server.
@@ -28,11 +27,10 @@ type Server struct {
 func NewServer(appName string, names ...BuiltinCommand) *Server {
 
 	s := &Server{
-		appName:      strings.TrimSpace(appName),
-		descriptions: make(map[string][]string),
-		out:          os.Stdout,
-		errOut:       os.Stderr,
-		getenv:       os.Getenv,
+		appName: strings.TrimSpace(appName),
+		out:     os.Stdout,
+		errOut:  os.Stderr,
+		getenv:  os.Getenv,
 	}
 
 	if s.appName == "" {
@@ -52,17 +50,19 @@ func NewServer(appName string, names ...BuiltinCommand) *Server {
 
 // Cmd adds a command. Invalid verbs are recorded and surface from Serve();
 // the command is not registered.
-func (s *Server) Cmd(verb string, handler Handler, descriptions ...string) *Command {
-	return s.addCommand(verb, handler, false, descriptions...)
+// Descriptions are set via Describe.
+func (s *Server) Cmd(verb string, handler Handler) *Command {
+	return s.addCommand(verb, handler, false)
 }
 
 // DefaultCmd adds a command as the default command. Invalid verbs are recorded
 // and surface from Serve(); the command is not registered.
-func (s *Server) DefaultCmd(verb string, handler Handler, descriptions ...string) *Command {
-	return s.addCommand(verb, handler, true, descriptions...)
+// Descriptions are set via Describe.
+func (s *Server) DefaultCmd(verb string, handler Handler) *Command {
+	return s.addCommand(verb, handler, true)
 }
 
-func (s *Server) addCommand(verb string, handler Handler, def bool, descriptions ...string) *Command {
+func (s *Server) addCommand(verb string, handler Handler, def bool) *Command {
 
 	verb = strings.TrimSpace(verb)
 
@@ -78,10 +78,6 @@ func (s *Server) addCommand(verb string, handler Handler, def bool, descriptions
 				s.errs = append(s.errs, ErrCommandVerbDuplicate(verb))
 				return command
 			}
-		}
-
-		if len(descriptions) > 0 {
-			s.descriptions[verb] = descriptions
 		}
 	}
 
@@ -445,11 +441,11 @@ func (s *Server) printAppHelp(w io.Writer) error {
 		}
 	}
 
-	if desc := s.descriptions["help"]; len(desc) > 0 {
+	if help := s.commandByVerb("help"); help != nil && help.description != "" {
 		if _, err := fmt.Fprintln(w); err != nil {
 			return err
 		}
-		for _, line := range desc {
+		for _, line := range strings.Split(help.description, "\n") {
 			if _, err := fmt.Fprintln(w, line); err != nil {
 				return err
 			}
@@ -471,8 +467,8 @@ func (s *Server) printCommandHelp(command *Command, w io.Writer) error {
 		return err
 	}
 
-	if desc := s.descriptions[command.name]; len(desc) > 0 {
-		for _, line := range desc {
+	if desc := command.description; len(desc) > 0 {
+		for _, line := range strings.Split(desc, "\n") {
 			if _, err := fmt.Fprintln(w, line); err != nil {
 				return err
 			}
@@ -550,6 +546,14 @@ func (s *Server) printCommandHelp(command *Command, w io.Writer) error {
 
 		if _, err := fmt.Fprintf(w, "  %s\n", line); err != nil {
 			return err
+		}
+
+		if p.description != "" {
+			for _, line := range strings.Split(p.description, "\n") {
+				if _, err := fmt.Fprintln(w, "    "+line); err != nil {
+					return err
+				}
+			}
 		}
 	}
 

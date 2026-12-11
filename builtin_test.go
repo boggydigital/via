@@ -149,9 +149,9 @@ func TestHelpCommandHasDescription(t *testing.T) {
 
 	s.verify()
 
-	desc := strings.Join(s.descriptions["help"], "\n")
+	help := s.commandByVerb("help")
 
-	testo.EqualValues(t, strings.Contains(desc, helpDescription), true)
+	testo.EqualValues(t, strings.Contains(help.description, helpDescription), true)
 }
 
 func TestHelpCommandRejectsUnknownCommand(t *testing.T) {
