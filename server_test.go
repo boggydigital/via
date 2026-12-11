@@ -313,6 +313,27 @@ func TestMatchCommandAmbiguous(t *testing.T) {
 	testo.Error(t, err, true)
 }
 
+func TestMatchCommandAmbiguousDedupesByCommand(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("backup", nil)
+
+	s.Cmd("backup-all", nil)
+
+	s.Alias("backup", "bck")
+
+	_, err := s.matchCommand("b")
+
+	testo.Error(t, err, true)
+
+	testo.EqualValues(t, strings.Contains(err.Error(), "backup"), true)
+
+	testo.EqualValues(t, strings.Contains(err.Error(), "backup-all"), true)
+
+	testo.EqualValues(t, strings.Contains(err.Error(), "bck"), false)
+}
+
 func TestMatchParameterExact(t *testing.T) {
 
 	s := NewServer("myapp")

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"sort"
 	"strings"
 )
 
@@ -108,14 +109,8 @@ func (s *Server) Alias(verb string, aliases ...string) *Server {
 		duplicate := false
 
 		for _, c := range s.commands {
-			if c.name == alias {
+			if c.name == alias || slices.Contains(c.aliases, alias) {
 				duplicate = true
-				break
-			}
-			if slices.Contains(c.aliases, alias) {
-				duplicate = true
-			}
-			if duplicate {
 				break
 			}
 		}
@@ -183,8 +178,9 @@ func (s *Server) matchCommand(prefix string) (*Command, error) {
 	}
 
 	name, err := uniquePrefix(names, prefix, "command")
+
 	if err != nil {
-		return nil, err
+		return nil, ErrMatchAmbiguous("command", prefix, s.ambiguousCandidates(prefix)...)
 	}
 
 	if name == "" {
@@ -192,6 +188,37 @@ func (s *Server) matchCommand(prefix string) (*Command, error) {
 	}
 
 	return nameToCmd[name], nil
+}
+
+// ambiguousCandidates returns the sorted distinct verbs of the commands whose
+// names or aliases match the prefix.
+func (s *Server) ambiguousCandidates(prefix string) []string {
+
+	lower := strings.ToLower(prefix)
+
+	seen := make(map[*Command]bool, len(s.commands))
+
+	candidates := make([]string, 0, len(s.commands))
+
+	for _, c := range s.commands {
+		if strings.HasPrefix(strings.ToLower(c.name), lower) && !seen[c] {
+			seen[c] = true
+
+			candidates = append(candidates, c.name)
+		}
+
+		for _, alias := range c.aliases {
+			if strings.HasPrefix(strings.ToLower(alias), lower) && !seen[c] {
+				seen[c] = true
+
+				candidates = append(candidates, c.name)
+			}
+		}
+	}
+
+	sort.Strings(candidates)
+
+	return candidates
 }
 
 // matchParameter matches the parameter against the prefix.
