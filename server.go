@@ -225,11 +225,14 @@ func (s *Server) validate() []error {
 
 // verify checks the server definitions and returns an error if any are invalid.
 // It collects creation-time errors (empty app name, empty or duplicate verbs,
-// empty or duplicate parameter names, invalid values) and semantic validation errors.
+// empty or duplicate parameter names, invalid values, missing handlers) and semantic validation errors.
 func (s *Server) verify() error {
 	errs := make([]error, 0, len(s.errs))
 	errs = append(errs, s.errs...)
 	for _, c := range s.commands {
+		if c.handler == nil {
+			errs = append(errs, ErrCommandHandlerMissing(c.name))
+		}
 		errs = append(errs, c.errs...)
 		for _, p := range c.parameters {
 			errs = append(errs, p.errs...)
@@ -277,9 +280,6 @@ func (s *Server) Serve(args []string) error {
 	if command == nil {
 		s.printAppHelp()
 		return ErrCommandUnknown
-	}
-	if command.handler == nil {
-		return ErrCommandHandlerMissing(req.command)
 	}
 	u := req.Url()
 	slog.Debug("via: url built", "url", u.String())

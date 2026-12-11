@@ -273,6 +273,13 @@ func TestValidateDefaultArgumentWithValuesIsValid(t *testing.T) {
 	testo.EqualValues(t, len(s.validate()), 0)
 }
 
+func TestVerifyMissingHandlerIsError(t *testing.T) {
+	s := NewServer("myapp")
+	s.Cmd("cleanup", nil)
+	err := s.verify()
+	testo.Error(t, err, true)
+}
+
 func makeServeServer(t *testing.T, handler Handler) *Server {
 	t.Helper()
 	s := NewServer("myapp")
@@ -552,7 +559,7 @@ func TestSuggestCommandReturnsEmptyWhenTooFar(t *testing.T) {
 
 func TestServePrintsDidYouMeanForUnknownCommand(t *testing.T) {
 	s := NewServer("myapp")
-	s.Cmd("cleanup", nil)
+	s.Cmd("cleanup", func(u *url.URL) error { return nil })
 	out := captureStdout(t, func() { s.Serve([]string{"cleans"}) })
 	testo.EqualValues(t, strings.Contains(out, "Did you mean \"cleanup\"?"), true)
 }

@@ -1,11 +1,14 @@
 package via
 
 import (
+	"net/url"
 	"strings"
 	"testing"
 
 	"github.com/boggydigital/testo"
 )
+
+func noopHandler(u *url.URL) error { return nil }
 
 func TestBuiltinAddsHelp(t *testing.T) {
 	s := NewServer("myapp", BuiltinHelp)
@@ -28,15 +31,15 @@ func TestBuiltinRejectsUnknownName(t *testing.T) {
 
 func TestHelpCommandPrintsUsageAndCommands(t *testing.T) {
 	s := NewServer("myapp", BuiltinHelp)
-	s.Cmd("backup", nil)
-	s.Cmd("cleanup", nil)
+	s.Cmd("backup", noopHandler)
+	s.Cmd("cleanup", noopHandler)
 	err := s.Serve([]string{"help"})
 	testo.Error(t, err, false)
 }
 
 func TestHelpCommandPrintsCommandHelp(t *testing.T) {
 	s := NewServer("myapp", BuiltinHelp)
-	c := s.Cmd("cleanup", nil)
+	c := s.Cmd("cleanup", noopHandler)
 	c.Param("id", OptDefaultArg|OptMultiple)
 	err := s.Serve([]string{"help", "cleanup"})
 	testo.Error(t, err, false)
@@ -82,7 +85,7 @@ func TestHelpCommandHasDescription(t *testing.T) {
 
 func TestHelpCommandRejectsUnknownCommand(t *testing.T) {
 	s := NewServer("myapp", BuiltinHelp)
-	s.Cmd("cleanup", nil)
+	s.Cmd("cleanup", noopHandler)
 	err := s.Serve([]string{"help", "unknown-command"})
 	testo.Error(t, err, true)
 	testo.EqualValues(t, strings.Contains(err.Error(), "unknown command"), true)
