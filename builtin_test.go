@@ -4,8 +4,6 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-
-	"github.com/boggydigital/testo"
 )
 
 func noopHandler(u *url.URL) error { return nil }
@@ -16,7 +14,7 @@ func TestBuiltinAddsHelp(t *testing.T) {
 
 	s.verify()
 
-	testo.EqualValues(t, s.commandByVerb("help").name, "help")
+	equalValues(t, s.commandByVerb("help").name, "help")
 }
 
 func TestBuiltinRejectsDuplicateVerb(t *testing.T) {
@@ -27,7 +25,7 @@ func TestBuiltinRejectsDuplicateVerb(t *testing.T) {
 
 	err := s.verify()
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestBuiltinRejectsUnknownName(t *testing.T) {
@@ -36,7 +34,7 @@ func TestBuiltinRejectsUnknownName(t *testing.T) {
 
 	err := s.verify()
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestHelpCommandPrintsUsageAndCommands(t *testing.T) {
@@ -49,7 +47,7 @@ func TestHelpCommandPrintsUsageAndCommands(t *testing.T) {
 
 	err := s.Serve([]string{"help"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 }
 
 func TestHelpCommandPrintsCommandHelp(t *testing.T) {
@@ -62,7 +60,7 @@ func TestHelpCommandPrintsCommandHelp(t *testing.T) {
 
 	err := s.Serve([]string{"help", "cleanup"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 }
 
 func TestBuiltinAddsVersion(t *testing.T) {
@@ -71,7 +69,7 @@ func TestBuiltinAddsVersion(t *testing.T) {
 
 	s.verify()
 
-	testo.EqualValues(t, s.commandByVerb("version").name, "version")
+	equalValues(t, s.commandByVerb("version").name, "version")
 }
 
 func TestVersionCommandPrintsAppNameAndVersion(t *testing.T) {
@@ -88,9 +86,9 @@ func TestVersionCommandPrintsAppNameAndVersion(t *testing.T) {
 	s.out = &out
 	s.Serve([]string{"version"})
 
-	testo.EqualValues(t, strings.Contains(out.String(), "myapp"), true)
+	equalValues(t, strings.Contains(out.String(), "myapp"), true)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "v1.4.2"), true)
+	equalValues(t, strings.Contains(out.String(), "v1.4.2"), true)
 }
 
 func TestVersionCommandPrintsWithoutVersion(t *testing.T) {
@@ -107,7 +105,7 @@ func TestVersionCommandPrintsWithoutVersion(t *testing.T) {
 	s.out = &out
 	s.Serve([]string{"version"})
 
-	testo.EqualValues(t, strings.Contains(out.String(), "myapp"), true)
+	equalValues(t, strings.Contains(out.String(), "myapp"), true)
 }
 
 func TestHelpCommandListsBuiltins(t *testing.T) {
@@ -118,7 +116,7 @@ func TestHelpCommandListsBuiltins(t *testing.T) {
 	s.out = &out
 	s.Serve([]string{"help", "version"})
 
-	testo.EqualValues(t, strings.Contains(out.String(), "version"), true)
+	equalValues(t, strings.Contains(out.String(), "version"), true)
 }
 
 func TestHelpCommandReturnsErrorOnWriteFailure(t *testing.T) {
@@ -129,7 +127,7 @@ func TestHelpCommandReturnsErrorOnWriteFailure(t *testing.T) {
 
 	err := s.Serve([]string{"help"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestVersionCommandReturnsErrorOnWriteFailure(t *testing.T) {
@@ -140,7 +138,7 @@ func TestVersionCommandReturnsErrorOnWriteFailure(t *testing.T) {
 
 	err := s.Serve([]string{"version"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestHelpCommandHasDescription(t *testing.T) {
@@ -151,7 +149,7 @@ func TestHelpCommandHasDescription(t *testing.T) {
 
 	help := s.commandByVerb("help")
 
-	testo.EqualValues(t, strings.Contains(help.description, helpDescription), true)
+	equalValues(t, strings.Contains(help.description, helpDescription), true)
 }
 
 func TestHelpCommandRejectsUnknownCommand(t *testing.T) {
@@ -162,7 +160,7 @@ func TestHelpCommandRejectsUnknownCommand(t *testing.T) {
 
 	err := s.Serve([]string{"help", "unknown-command"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 
-	testo.EqualValues(t, strings.Contains(err.Error(), "unknown command"), true)
+	equalValues(t, strings.Contains(err.Error(), "unknown command"), true)
 }

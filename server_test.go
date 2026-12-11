@@ -5,8 +5,6 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-
-	"github.com/boggydigital/testo"
 )
 
 func TestCmdAddsCommand(t *testing.T) {
@@ -15,9 +13,9 @@ func TestCmdAddsCommand(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	testo.EqualValues(t, c.name, "cleanup")
+	equalValues(t, c.name, "cleanup")
 
-	testo.EqualValues(t, len(s.commands), 1)
+	equalValues(t, len(s.commands), 1)
 }
 
 func TestCmdRejectsEmptyVerb(t *testing.T) {
@@ -28,7 +26,7 @@ func TestCmdRejectsEmptyVerb(t *testing.T) {
 
 	err := s.verify()
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestCmdRejectsDuplicateVerb(t *testing.T) {
@@ -41,7 +39,7 @@ func TestCmdRejectsDuplicateVerb(t *testing.T) {
 
 	err := s.verify()
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestCmdDoesNotAppendEmptyVerb(t *testing.T) {
@@ -50,7 +48,7 @@ func TestCmdDoesNotAppendEmptyVerb(t *testing.T) {
 
 	s.Cmd("", nil)
 
-	testo.EqualValues(t, len(s.commands), 0)
+	equalValues(t, len(s.commands), 0)
 }
 
 func TestCmdDoesNotAppendDuplicateVerb(t *testing.T) {
@@ -61,7 +59,7 @@ func TestCmdDoesNotAppendDuplicateVerb(t *testing.T) {
 
 	s.Cmd("cleanup", nil)
 
-	testo.EqualValues(t, len(s.commands), 1)
+	equalValues(t, len(s.commands), 1)
 }
 
 func TestCmdStripsVerb(t *testing.T) {
@@ -70,7 +68,7 @@ func TestCmdStripsVerb(t *testing.T) {
 
 	c := s.Cmd("  cleanup  ", nil)
 
-	testo.EqualValues(t, c.name, "cleanup")
+	equalValues(t, c.name, "cleanup")
 }
 
 func TestAliasAddsAliases(t *testing.T) {
@@ -81,7 +79,7 @@ func TestAliasAddsAliases(t *testing.T) {
 
 	s.Alias("cleanup", "list", "ls")
 
-	testo.DeepEqual(t, c.aliases, []string{"list", "ls"})
+	deepEqual(t, c.aliases, []string{"list", "ls"})
 }
 
 func TestAliasStripsAliases(t *testing.T) {
@@ -92,7 +90,7 @@ func TestAliasStripsAliases(t *testing.T) {
 
 	s.Alias("cleanup", "  list  ")
 
-	testo.DeepEqual(t, c.aliases, []string{"list"})
+	deepEqual(t, c.aliases, []string{"list"})
 }
 
 func TestAliasRejectsUnknownVerb(t *testing.T) {
@@ -103,7 +101,7 @@ func TestAliasRejectsUnknownVerb(t *testing.T) {
 
 	err := s.verify()
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestAliasRejectsEmptyVerb(t *testing.T) {
@@ -114,7 +112,7 @@ func TestAliasRejectsEmptyVerb(t *testing.T) {
 
 	err := s.verify()
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestAliasRejectsEmptyAlias(t *testing.T) {
@@ -127,7 +125,7 @@ func TestAliasRejectsEmptyAlias(t *testing.T) {
 
 	err := s.verify()
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestAliasRejectsDuplicateAlias(t *testing.T) {
@@ -142,7 +140,7 @@ func TestAliasRejectsDuplicateAlias(t *testing.T) {
 
 	err := s.verify()
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestAliasRejectsAliasCollidingWithVerb(t *testing.T) {
@@ -157,7 +155,7 @@ func TestAliasRejectsAliasCollidingWithVerb(t *testing.T) {
 
 	err := s.verify()
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestAliasRejectsAliasCollidingWithOtherAlias(t *testing.T) {
@@ -174,7 +172,7 @@ func TestAliasRejectsAliasCollidingWithOtherAlias(t *testing.T) {
 
 	err := s.verify()
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestCmdStoresHandler(t *testing.T) {
@@ -185,7 +183,7 @@ func TestCmdStoresHandler(t *testing.T) {
 
 	c := s.Cmd("cleanup", handler)
 
-	testo.EqualValues(t, c.handler != nil, true)
+	equalValues(t, c.handler != nil, true)
 }
 
 func TestDefaultCmd(t *testing.T) {
@@ -194,7 +192,7 @@ func TestDefaultCmd(t *testing.T) {
 
 	c := s.DefaultCmd("cleanup", nil)
 
-	testo.EqualValues(t, c.isDefault, true)
+	equalValues(t, c.isDefault, true)
 }
 
 func TestCmdIsNotDefault(t *testing.T) {
@@ -203,7 +201,7 @@ func TestCmdIsNotDefault(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	testo.EqualValues(t, c.isDefault, false)
+	equalValues(t, c.isDefault, false)
 }
 
 func TestDefaultCommand(t *testing.T) {
@@ -214,7 +212,7 @@ func TestDefaultCommand(t *testing.T) {
 
 	s.DefaultCmd("cleanup", nil)
 
-	testo.EqualValues(t, s.defaultCommand().name, "cleanup")
+	equalValues(t, s.defaultCommand().name, "cleanup")
 }
 
 func TestDefaultCommandNoneWhenNoDefault(t *testing.T) {
@@ -223,7 +221,7 @@ func TestDefaultCommandNoneWhenNoDefault(t *testing.T) {
 
 	s.Cmd("backup", nil)
 
-	testo.Nil(t, s.defaultCommand(), true)
+	isNil(t, s.defaultCommand(), true)
 }
 
 func TestMatchCommandExact(t *testing.T) {
@@ -236,9 +234,9 @@ func TestMatchCommandExact(t *testing.T) {
 
 	c, err := s.matchCommand("backup")
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, c.name, "backup")
+	equalValues(t, c.name, "backup")
 }
 
 func TestMatchCommandUnique(t *testing.T) {
@@ -251,9 +249,9 @@ func TestMatchCommandUnique(t *testing.T) {
 
 	c, err := s.matchCommand("b")
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, c.name, "backup")
+	equalValues(t, c.name, "backup")
 }
 
 func TestMatchCommandNoMatch(t *testing.T) {
@@ -264,9 +262,9 @@ func TestMatchCommandNoMatch(t *testing.T) {
 
 	c, err := s.matchCommand("xyz")
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.Nil(t, c, true)
+	isNil(t, c, true)
 }
 
 func TestMatchCommandAmbiguous(t *testing.T) {
@@ -279,9 +277,9 @@ func TestMatchCommandAmbiguous(t *testing.T) {
 
 	c, err := s.matchCommand("bac")
 
-	testo.Nil(t, c, true)
+	isNil(t, c, true)
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestMatchCommandAmbiguousDedupesByCommand(t *testing.T) {
@@ -296,13 +294,13 @@ func TestMatchCommandAmbiguousDedupesByCommand(t *testing.T) {
 
 	_, err := s.matchCommand("b")
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 
-	testo.EqualValues(t, strings.Contains(err.Error(), "backup"), true)
+	equalValues(t, strings.Contains(err.Error(), "backup"), true)
 
-	testo.EqualValues(t, strings.Contains(err.Error(), "backup-all"), true)
+	equalValues(t, strings.Contains(err.Error(), "backup-all"), true)
 
-	testo.EqualValues(t, strings.Contains(err.Error(), "bck"), false)
+	equalValues(t, strings.Contains(err.Error(), "bck"), false)
 }
 
 func TestMatchParameterExact(t *testing.T) {
@@ -317,9 +315,9 @@ func TestMatchParameterExact(t *testing.T) {
 
 	p, err := s.matchParameter(c, "id")
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, p.name, "id")
+	equalValues(t, p.name, "id")
 }
 
 func TestMatchParameterUnique(t *testing.T) {
@@ -334,9 +332,9 @@ func TestMatchParameterUnique(t *testing.T) {
 
 	p, err := s.matchParameter(c, "s")
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, p.name, "slug")
+	equalValues(t, p.name, "slug")
 }
 
 func TestMatchParameterAmbiguous(t *testing.T) {
@@ -351,9 +349,9 @@ func TestMatchParameterAmbiguous(t *testing.T) {
 
 	p, err := s.matchParameter(c, "i")
 
-	testo.Nil(t, p, true)
+	isNil(t, p, true)
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestValidateValidServerHasNoErrors(t *testing.T) {
@@ -366,7 +364,7 @@ func TestValidateValidServerHasNoErrors(t *testing.T) {
 
 	c.Param("os", OptMultiple|OptEnv, "Windows", "macOS", "Linux")
 
-	testo.EqualValues(t, len(s.validate()), 0)
+	equalValues(t, len(s.validate()), 0)
 }
 
 func TestValidateMultipleDefaultCommandsIsAnError(t *testing.T) {
@@ -379,7 +377,7 @@ func TestValidateMultipleDefaultCommandsIsAnError(t *testing.T) {
 
 	errs := s.validate()
 
-	testo.EqualValues(t, len(errs), 1)
+	equalValues(t, len(errs), 1)
 }
 
 func TestValidateMultipleDefaultArgumentsIsAnError(t *testing.T) {
@@ -394,7 +392,7 @@ func TestValidateMultipleDefaultArgumentsIsAnError(t *testing.T) {
 
 	errs := s.validate()
 
-	testo.EqualValues(t, len(errs), 1)
+	equalValues(t, len(errs), 1)
 }
 
 func TestValidateDefaultArgumentCannotBeAFlag(t *testing.T) {
@@ -407,7 +405,7 @@ func TestValidateDefaultArgumentCannotBeAFlag(t *testing.T) {
 
 	errs := s.validate()
 
-	testo.EqualValues(t, len(errs), 1)
+	equalValues(t, len(errs), 1)
 }
 
 func TestValidateFirstValueIsDefaultRequiresValues(t *testing.T) {
@@ -420,7 +418,7 @@ func TestValidateFirstValueIsDefaultRequiresValues(t *testing.T) {
 
 	errs := s.validate()
 
-	testo.EqualValues(t, len(errs), 1)
+	equalValues(t, len(errs), 1)
 }
 
 func TestValidateFirstValueIsDefaultWithValuesIsValid(t *testing.T) {
@@ -431,7 +429,7 @@ func TestValidateFirstValueIsDefaultWithValuesIsValid(t *testing.T) {
 
 	c.Param("os", OptFirstValDefault, "Windows", "macOS")
 
-	testo.EqualValues(t, len(s.validate()), 0)
+	equalValues(t, len(s.validate()), 0)
 }
 
 func TestValidateRequiredFirstValueIsDefaultIsError(t *testing.T) {
@@ -444,7 +442,7 @@ func TestValidateRequiredFirstValueIsDefaultIsError(t *testing.T) {
 
 	errs := s.validate()
 
-	testo.EqualValues(t, len(errs), 1)
+	equalValues(t, len(errs), 1)
 }
 
 func TestValidateDefaultArgumentWithValuesIsValid(t *testing.T) {
@@ -455,7 +453,7 @@ func TestValidateDefaultArgumentWithValuesIsValid(t *testing.T) {
 
 	c.Param("id", OptDefaultArg, "a", "b")
 
-	testo.EqualValues(t, len(s.validate()), 0)
+	equalValues(t, len(s.validate()), 0)
 }
 
 func TestVerifyMissingHandlerIsError(t *testing.T) {
@@ -466,7 +464,7 @@ func TestVerifyMissingHandlerIsError(t *testing.T) {
 
 	err := s.verify()
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func makeServeServer(t *testing.T, handler Handler) *Server {
@@ -501,11 +499,11 @@ func TestServeCallsHandlerWithURL(t *testing.T) {
 
 	err := s.Serve([]string{"cleanup", "--id", "1", "--os", "macOS"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, calls[0], "cli://via/cleanup?id=1&os=macOS")
+	equalValues(t, calls[0], "cli://via/cleanup?id=1&os=macOS")
 
-	testo.EqualValues(t, len(calls), 1)
+	equalValues(t, len(calls), 1)
 }
 
 func TestServeDefaultCommand(t *testing.T) {
@@ -523,9 +521,9 @@ func TestServeDefaultCommand(t *testing.T) {
 
 	err := s.Serve([]string{"1", "2"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, calls[0], "cli://via/cleanup?id=1%2C2")
+	equalValues(t, calls[0], "cli://via/cleanup?id=1%2C2")
 }
 
 func TestServeSetupValidationError(t *testing.T) {
@@ -538,7 +536,7 @@ func TestServeSetupValidationError(t *testing.T) {
 
 	err := s.Serve([]string{"backup"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestServeMissingHandler(t *testing.T) {
@@ -549,7 +547,7 @@ func TestServeMissingHandler(t *testing.T) {
 
 	err := s.Serve([]string{"cleanup"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestServeParseErrorPropagates(t *testing.T) {
@@ -558,7 +556,7 @@ func TestServeParseErrorPropagates(t *testing.T) {
 
 	err := s.Serve([]string{"xyz"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestServeNoCommandSpecified(t *testing.T) {
@@ -571,9 +569,9 @@ func TestServeNoCommandSpecified(t *testing.T) {
 
 	err := s.Serve([]string{})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 
-	testo.EqualValues(t, strings.Contains(err.Error(), "missing args"), true)
+	equalValues(t, strings.Contains(err.Error(), "missing args"), true)
 }
 
 func TestServeUnknownCommand(t *testing.T) {
@@ -586,9 +584,9 @@ func TestServeUnknownCommand(t *testing.T) {
 
 	err := s.Serve([]string{"xyz"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 
-	testo.EqualValues(t, strings.Contains(err.Error(), "unknown command"), true)
+	equalValues(t, strings.Contains(err.Error(), "unknown command"), true)
 }
 
 func TestServeEnvFillBeforeDefaults(t *testing.T) {
@@ -604,9 +602,9 @@ func TestServeEnvFillBeforeDefaults(t *testing.T) {
 
 	err := s.Serve([]string{"cleanup", "--id", "1"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, calls[0], "cli://via/cleanup?id=1&os=macOS")
+	equalValues(t, calls[0], "cli://via/cleanup?id=1&os=macOS")
 }
 
 func TestServeDefaultValueAppliedWhenNothingProvided(t *testing.T) {
@@ -626,9 +624,9 @@ func TestServeDefaultValueAppliedWhenNothingProvided(t *testing.T) {
 
 	err := s.Serve([]string{"cleanup"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, calls[0], "cli://via/cleanup?os=Windows")
+	equalValues(t, calls[0], "cli://via/cleanup?os=Windows")
 }
 
 func TestServeDefaultValueNotAppliedWhenUserProvided(t *testing.T) {
@@ -648,9 +646,9 @@ func TestServeDefaultValueNotAppliedWhenUserProvided(t *testing.T) {
 
 	err := s.Serve([]string{"cleanup", "--os", "macOS"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, calls[0], "cli://via/cleanup?os=macOS")
+	equalValues(t, calls[0], "cli://via/cleanup?os=macOS")
 }
 
 func TestServeDefaultValueNotAppliedWhenEnvProvided(t *testing.T) {
@@ -670,9 +668,9 @@ func TestServeDefaultValueNotAppliedWhenEnvProvided(t *testing.T) {
 
 	err := s.Serve([]string{"cleanup"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, calls[0], "cli://via/cleanup?os=Linux")
+	equalValues(t, calls[0], "cli://via/cleanup?os=Linux")
 }
 
 func TestServeFlagEncodedAsTrue(t *testing.T) {
@@ -686,9 +684,9 @@ func TestServeFlagEncodedAsTrue(t *testing.T) {
 
 	err := s.Serve([]string{"cleanup", "--all"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, calls[0], "cli://via/cleanup?all=true")
+	equalValues(t, calls[0], "cli://via/cleanup?all=true")
 }
 
 func TestServeMultipleValuesCommaJoined(t *testing.T) {
@@ -702,9 +700,9 @@ func TestServeMultipleValuesCommaJoined(t *testing.T) {
 
 	err := s.Serve([]string{"cleanup", "--id", "1", "2", "3"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, calls[0], "cli://via/cleanup?id=1%2C2%2C3")
+	equalValues(t, calls[0], "cli://via/cleanup?id=1%2C2%2C3")
 }
 
 func TestServeRequiredArgumentMissing(t *testing.T) {
@@ -717,7 +715,7 @@ func TestServeRequiredArgumentMissing(t *testing.T) {
 
 	err := s.Serve([]string{"cleanup"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestServeRequiredArgumentFilledByEnv(t *testing.T) {
@@ -737,9 +735,9 @@ func TestServeRequiredArgumentFilledByEnv(t *testing.T) {
 
 	err := s.Serve([]string{"cleanup"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, calls[0], "cli://via/cleanup?id=1")
+	equalValues(t, calls[0], "cli://via/cleanup?id=1")
 }
 
 func TestServeExclusiveArgumentsOnePresent(t *testing.T) {
@@ -759,9 +757,9 @@ func TestServeExclusiveArgumentsOnePresent(t *testing.T) {
 
 	err := s.Serve([]string{"cleanup", "--flat"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, calls[0], "cli://via/cleanup?flat=true")
+	equalValues(t, calls[0], "cli://via/cleanup?flat=true")
 }
 
 func TestServeExclusiveArgumentsTwoPresentIsError(t *testing.T) {
@@ -776,7 +774,7 @@ func TestServeExclusiveArgumentsTwoPresentIsError(t *testing.T) {
 
 	err := s.Serve([]string{"cleanup", "--flat", "--sharded"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestPrintCommandHelpCallsOutNoArguments(t *testing.T) {
@@ -788,13 +786,13 @@ func TestPrintCommandHelpCallsOutNoArguments(t *testing.T) {
 	var out strings.Builder
 	err := s.printCommandHelp(c, &out)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "Command has no arguments."), true)
+	equalValues(t, strings.Contains(out.String(), "Command has no arguments."), true)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "Usage: myapp backup"), true)
+	equalValues(t, strings.Contains(out.String(), "Usage: myapp backup"), true)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "[-arguments"), false)
+	equalValues(t, strings.Contains(out.String(), "[-arguments"), false)
 }
 
 func TestPrintCommandHelpWithArgumentsDoesNotCallOutNoArguments(t *testing.T) {
@@ -808,13 +806,13 @@ func TestPrintCommandHelpWithArgumentsDoesNotCallOutNoArguments(t *testing.T) {
 	var out strings.Builder
 	err := s.printCommandHelp(c, &out)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "Command has no arguments."), false)
+	equalValues(t, strings.Contains(out.String(), "Command has no arguments."), false)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "Arguments:"), true)
+	equalValues(t, strings.Contains(out.String(), "Arguments:"), true)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "[-arguments"), true)
+	equalValues(t, strings.Contains(out.String(), "[-arguments"), true)
 }
 
 func TestPrintCommandHelpPrintsBracketedOptionsAndDefaultMarker(t *testing.T) {
@@ -830,11 +828,11 @@ func TestPrintCommandHelpPrintsBracketedOptionsAndDefaultMarker(t *testing.T) {
 	var out strings.Builder
 	err := s.printCommandHelp(c, &out)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "lang-code (supports multiple values, env MYAPP_CLEANUP_LANG-CODE), values: en, ru"), true)
+	equalValues(t, strings.Contains(out.String(), "lang-code (supports multiple values, env MYAPP_CLEANUP_LANG-CODE), values: en, ru"), true)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "layout (env MYAPP_CLEANUP_LAYOUT), values: flat (default), sharded"), true)
+	equalValues(t, strings.Contains(out.String(), "layout (env MYAPP_CLEANUP_LAYOUT), values: flat (default), sharded"), true)
 }
 
 func TestPrintCommandHelpPrintsIntMarker(t *testing.T) {
@@ -848,9 +846,9 @@ func TestPrintCommandHelpPrintsIntMarker(t *testing.T) {
 	var out strings.Builder
 	err := s.printCommandHelp(c, &out)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "id (numbers-only)"), true)
+	equalValues(t, strings.Contains(out.String(), "id (numbers-only)"), true)
 }
 
 func TestPrintCommandHelpPrintsDashValuesMarker(t *testing.T) {
@@ -864,9 +862,9 @@ func TestPrintCommandHelpPrintsDashValuesMarker(t *testing.T) {
 	var out strings.Builder
 	err := s.printCommandHelp(c, &out)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "id (allows -values)"), true)
+	equalValues(t, strings.Contains(out.String(), "id (allows -values)"), true)
 }
 
 func TestDescribePrintsCommandDescription(t *testing.T) {
@@ -880,9 +878,9 @@ func TestDescribePrintsCommandDescription(t *testing.T) {
 	var out strings.Builder
 	err := s.printCommandHelp(c, &out)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "The cleanup command."), true)
+	equalValues(t, strings.Contains(out.String(), "The cleanup command."), true)
 }
 
 func TestDescribeOverwritesCommandDescription(t *testing.T) {
@@ -896,11 +894,11 @@ func TestDescribeOverwritesCommandDescription(t *testing.T) {
 	var out strings.Builder
 	err := s.printCommandHelp(c, &out)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "Updated."), true)
+	equalValues(t, strings.Contains(out.String(), "Updated."), true)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "Original."), false)
+	equalValues(t, strings.Contains(out.String(), "Original."), false)
 }
 
 func TestDescribePrintsParameterDescription(t *testing.T) {
@@ -914,9 +912,9 @@ func TestDescribePrintsParameterDescription(t *testing.T) {
 	var out strings.Builder
 	err := s.printCommandHelp(c, &out)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "The id to operate on."), true)
+	equalValues(t, strings.Contains(out.String(), "The id to operate on."), true)
 }
 
 func TestDescribePrintsMultipleDescriptionLines(t *testing.T) {
@@ -930,11 +928,11 @@ func TestDescribePrintsMultipleDescriptionLines(t *testing.T) {
 	var out strings.Builder
 	err := s.printCommandHelp(c, &out)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "First line."), true)
+	equalValues(t, strings.Contains(out.String(), "First line."), true)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "Second line."), true)
+	equalValues(t, strings.Contains(out.String(), "Second line."), true)
 }
 
 func TestDescribeRecordsErrorForUnknownParameter(t *testing.T) {
@@ -947,9 +945,9 @@ func TestDescribeRecordsErrorForUnknownParameter(t *testing.T) {
 
 	err := s.verify()
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 
-	testo.EqualValues(t, strings.Contains(err.Error(), "unknown parameter"), true)
+	equalValues(t, strings.Contains(err.Error(), "unknown parameter"), true)
 }
 
 func TestPrintCommandHelpPrintsDescription(t *testing.T) {
@@ -961,9 +959,9 @@ func TestPrintCommandHelpPrintsDescription(t *testing.T) {
 	var out strings.Builder
 	err := s.printCommandHelp(c, &out)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "Deletes temp files and stale backups."), true)
+	equalValues(t, strings.Contains(out.String(), "Deletes temp files and stale backups."), true)
 }
 
 func TestPrintCommandHelpPrintsMultipleDescriptionLines(t *testing.T) {
@@ -975,11 +973,11 @@ func TestPrintCommandHelpPrintsMultipleDescriptionLines(t *testing.T) {
 	var out strings.Builder
 	err := s.printCommandHelp(c, &out)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "First line."), true)
+	equalValues(t, strings.Contains(out.String(), "First line."), true)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "Second line."), true)
+	equalValues(t, strings.Contains(out.String(), "Second line."), true)
 }
 
 func TestPrintCommandHelpDescriptionAppearsAfterUsageBeforeArguments(t *testing.T) {
@@ -993,7 +991,7 @@ func TestPrintCommandHelpDescriptionAppearsAfterUsageBeforeArguments(t *testing.
 	var out strings.Builder
 	err := s.printCommandHelp(c, &out)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
 	usageIdx := strings.Index(out.String(), "Usage:")
 
@@ -1001,7 +999,7 @@ func TestPrintCommandHelpDescriptionAppearsAfterUsageBeforeArguments(t *testing.
 
 	argsIdx := strings.Index(out.String(), "Arguments:")
 
-	testo.EqualValues(t, usageIdx >= 0 && descIdx > usageIdx && argsIdx > descIdx, true)
+	equalValues(t, usageIdx >= 0 && descIdx > usageIdx && argsIdx > descIdx, true)
 }
 
 func TestPrintCommandHelpPrintsDefaultCommandDescription(t *testing.T) {
@@ -1013,9 +1011,9 @@ func TestPrintCommandHelpPrintsDefaultCommandDescription(t *testing.T) {
 	var out strings.Builder
 	err := s.printCommandHelp(c, &out)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "The default command."), true)
+	equalValues(t, strings.Contains(out.String(), "The default command."), true)
 }
 
 type failingWriter struct{}
@@ -1032,9 +1030,9 @@ func TestPrintAppHelpPrintsHelpCommandDescription(t *testing.T) {
 	var out strings.Builder
 	err := s.printAppHelp(&out)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "Use help '<command>' to learn more about a command."), true)
+	equalValues(t, strings.Contains(out.String(), "Use help '<command>' to learn more about a command."), true)
 }
 
 func TestPrintAppHelpReturnsErrorOnWriteFailure(t *testing.T) {
@@ -1045,7 +1043,7 @@ func TestPrintAppHelpReturnsErrorOnWriteFailure(t *testing.T) {
 
 	err := s.printAppHelp(failingWriter{})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestPrintCommandHelpReturnsErrorOnWriteFailure(t *testing.T) {
@@ -1056,7 +1054,7 @@ func TestPrintCommandHelpReturnsErrorOnWriteFailure(t *testing.T) {
 
 	err := s.printCommandHelp(c, failingWriter{})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestSuggestCommandFindsCloseCommand(t *testing.T) {
@@ -1067,7 +1065,7 @@ func TestSuggestCommandFindsCloseCommand(t *testing.T) {
 
 	s.Cmd("backup", nil)
 
-	testo.EqualValues(t, s.suggestCommand("cleans"), "cleanup")
+	equalValues(t, s.suggestCommand("cleans"), "cleanup")
 }
 
 func TestSuggestCommandReturnsEmptyWhenTooFar(t *testing.T) {
@@ -1076,7 +1074,7 @@ func TestSuggestCommandReturnsEmptyWhenTooFar(t *testing.T) {
 
 	s.Cmd("cleanup", nil)
 
-	testo.EqualValues(t, s.suggestCommand("xyz"), "")
+	equalValues(t, s.suggestCommand("xyz"), "")
 }
 
 func TestServePrintsDidYouMeanForUnknownCommand(t *testing.T) {
@@ -1089,7 +1087,7 @@ func TestServePrintsDidYouMeanForUnknownCommand(t *testing.T) {
 	s.errOut = &out
 	s.Serve([]string{"cleans"})
 
-	testo.EqualValues(t, strings.Contains(out.String(), "Did you mean \"cleanup\"?"), true)
+	equalValues(t, strings.Contains(out.String(), "Did you mean \"cleanup\"?"), true)
 }
 
 func TestServePrintsAppHelpToStderrOnUsageError(t *testing.T) {
@@ -1102,7 +1100,7 @@ func TestServePrintsAppHelpToStderrOnUsageError(t *testing.T) {
 	s.errOut = &out
 	s.Serve([]string{"xyz"})
 
-	testo.EqualValues(t, strings.Contains(out.String(), "Usage: myapp"), true)
+	equalValues(t, strings.Contains(out.String(), "Usage: myapp"), true)
 }
 
 func TestServePrintsAppHelpToStderrOnMissingArgs(t *testing.T) {
@@ -1115,5 +1113,5 @@ func TestServePrintsAppHelpToStderrOnMissingArgs(t *testing.T) {
 	s.errOut = &out
 	s.Serve([]string{})
 
-	testo.EqualValues(t, strings.Contains(out.String(), "Usage: myapp"), true)
+	equalValues(t, strings.Contains(out.String(), "Usage: myapp"), true)
 }

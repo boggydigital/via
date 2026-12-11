@@ -2,8 +2,6 @@ package via
 
 import (
 	"testing"
-
-	"github.com/boggydigital/testo"
 )
 
 func TestSetValuesSetsValues(t *testing.T) {
@@ -12,7 +10,7 @@ func TestSetValuesSetsValues(t *testing.T) {
 
 	p.setValues("Windows", "macOS", "Linux")
 
-	testo.DeepEqual(t, p.values, []string{"Windows", "macOS", "Linux"})
+	deepEqual(t, p.values, []string{"Windows", "macOS", "Linux"})
 }
 
 func TestSetValuesRejectsEmptyValue(t *testing.T) {
@@ -21,9 +19,9 @@ func TestSetValuesRejectsEmptyValue(t *testing.T) {
 
 	p.setValues("Windows", "")
 
-	testo.EqualValues(t, len(p.errs), 1)
+	equalValues(t, len(p.errs), 1)
 
-	testo.EqualValues(t, p.errs[0].Error(), "via: val cannot be empty")
+	equalValues(t, p.errs[0].Error(), "via: val cannot be empty")
 }
 
 func TestSetValuesRejectsWhitespaceValue(t *testing.T) {
@@ -32,9 +30,9 @@ func TestSetValuesRejectsWhitespaceValue(t *testing.T) {
 
 	p.setValues("   ")
 
-	testo.EqualValues(t, len(p.errs), 1)
+	equalValues(t, len(p.errs), 1)
 
-	testo.EqualValues(t, p.errs[0].Error(), "via: val cannot be empty")
+	equalValues(t, p.errs[0].Error(), "via: val cannot be empty")
 }
 
 func TestSetValuesRejectsCommaValue(t *testing.T) {
@@ -43,9 +41,9 @@ func TestSetValuesRejectsCommaValue(t *testing.T) {
 
 	p.setValues("Windows,macOS")
 
-	testo.EqualValues(t, len(p.errs), 1)
+	equalValues(t, len(p.errs), 1)
 
-	testo.EqualValues(t, p.errs[0].Error(), `via: val cannot contain a comma: "Windows,macOS"`)
+	equalValues(t, p.errs[0].Error(), `via: val cannot contain a comma: "Windows,macOS"`)
 }
 
 func TestSetValuesRejectsDuplicateValue(t *testing.T) {
@@ -54,9 +52,9 @@ func TestSetValuesRejectsDuplicateValue(t *testing.T) {
 
 	p.setValues("Windows", "macOS", "Windows")
 
-	testo.EqualValues(t, len(p.errs), 1)
+	equalValues(t, len(p.errs), 1)
 
-	testo.EqualValues(t, p.errs[0].Error(), `via: duplicate val: "Windows"`)
+	equalValues(t, p.errs[0].Error(), `via: duplicate val: "Windows"`)
 }
 
 func TestSetValuesRejectsInvalidIntValue(t *testing.T) {
@@ -65,9 +63,9 @@ func TestSetValuesRejectsInvalidIntValue(t *testing.T) {
 
 	p.setValues("1", "abc")
 
-	testo.EqualValues(t, len(p.errs), 1)
+	equalValues(t, len(p.errs), 1)
 
-	testo.EqualValues(t, p.errs[0].Error(), `via: val "abc" is not valid for id`)
+	equalValues(t, p.errs[0].Error(), `via: val "abc" is not valid for id`)
 }
 
 func TestSetValuesAcceptsValidIntValues(t *testing.T) {
@@ -76,9 +74,9 @@ func TestSetValuesAcceptsValidIntValues(t *testing.T) {
 
 	p.setValues("1", "42")
 
-	testo.EqualValues(t, len(p.errs), 0)
+	equalValues(t, len(p.errs), 0)
 
-	testo.DeepEqual(t, p.values, []string{"1", "42"})
+	deepEqual(t, p.values, []string{"1", "42"})
 }
 
 func TestSetValuesReplacesPreviousValues(t *testing.T) {
@@ -89,16 +87,16 @@ func TestSetValuesReplacesPreviousValues(t *testing.T) {
 
 	p.setValues("Linux")
 
-	testo.DeepEqual(t, p.values, []string{"Linux"})
+	deepEqual(t, p.values, []string{"Linux"})
 }
 
 func TestHasOption(t *testing.T) {
 
 	p := &parameter{name: "os", opts: OptFlag}
 
-	testo.EqualValues(t, p.hasOption(OptFlag), true)
+	equalValues(t, p.hasOption(OptFlag), true)
 
-	testo.EqualValues(t, p.hasOption(OptRequired), false)
+	equalValues(t, p.hasOption(OptRequired), false)
 }
 
 func TestProperties(t *testing.T) {
@@ -108,19 +106,19 @@ func TestProperties(t *testing.T) {
 		opts: OptDefaultArg | OptMultiple | OptEnv | OptRequired | OptFlag | OptExclusive | OptFirstValDefault,
 	}
 
-	testo.EqualValues(t, p.isDefaultArgument(), true)
+	equalValues(t, p.isDefaultArgument(), true)
 
-	testo.EqualValues(t, p.allowsMultipleValues(), true)
+	equalValues(t, p.allowsMultipleValues(), true)
 
-	testo.EqualValues(t, p.supportsEnvValues(), true)
+	equalValues(t, p.supportsEnvValues(), true)
 
-	testo.EqualValues(t, p.isRequired(), true)
+	equalValues(t, p.isRequired(), true)
 
-	testo.EqualValues(t, p.isFlag(), true)
+	equalValues(t, p.isFlag(), true)
 
-	testo.EqualValues(t, p.isExclusive(), true)
+	equalValues(t, p.isExclusive(), true)
 
-	testo.EqualValues(t, p.isFirstValueDefault(), true)
+	equalValues(t, p.isFirstValueDefault(), true)
 }
 
 func TestDefaultValueReturnsFirstValueWhenOptionSet(t *testing.T) {
@@ -131,9 +129,9 @@ func TestDefaultValueReturnsFirstValueWhenOptionSet(t *testing.T) {
 
 	val, ok := p.defaultValue()
 
-	testo.EqualValues(t, ok, true)
+	equalValues(t, ok, true)
 
-	testo.EqualValues(t, val, "Windows")
+	equalValues(t, val, "Windows")
 }
 
 func TestDefaultValueReturnsNoneWhenOptionNotSet(t *testing.T) {
@@ -144,7 +142,7 @@ func TestDefaultValueReturnsNoneWhenOptionNotSet(t *testing.T) {
 
 	_, ok := p.defaultValue()
 
-	testo.EqualValues(t, ok, false)
+	equalValues(t, ok, false)
 }
 
 func TestDefaultValueReturnsNoneWhenNoValues(t *testing.T) {
@@ -153,7 +151,7 @@ func TestDefaultValueReturnsNoneWhenNoValues(t *testing.T) {
 
 	_, ok := p.defaultValue()
 
-	testo.EqualValues(t, ok, false)
+	equalValues(t, ok, false)
 }
 
 func TestOptValuesAreDistinct(t *testing.T) {
@@ -171,7 +169,7 @@ func TestOptValuesAreDistinct(t *testing.T) {
 	seen := map[Opt]bool{}
 
 	for _, v := range vals {
-		testo.EqualValues(t, seen[v], false)
+		equalValues(t, seen[v], false)
 
 		seen[v] = true
 	}
@@ -179,7 +177,7 @@ func TestOptValuesAreDistinct(t *testing.T) {
 
 func TestOptCount(t *testing.T) {
 
-	testo.EqualValues(t, len([]Opt{
+	equalValues(t, len([]Opt{
 		OptDefaultArg,
 		OptMultiple,
 		OptEnv,
@@ -194,9 +192,9 @@ func TestOptBitmaskCombines(t *testing.T) {
 
 	combined := OptFlag | OptRequired
 
-	testo.EqualValues(t, combined&OptFlag != 0, true)
+	equalValues(t, combined&OptFlag != 0, true)
 
-	testo.EqualValues(t, combined&OptRequired != 0, true)
+	equalValues(t, combined&OptRequired != 0, true)
 
-	testo.EqualValues(t, combined&OptExclusive != 0, false)
+	equalValues(t, combined&OptExclusive != 0, false)
 }

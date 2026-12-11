@@ -2,8 +2,6 @@ package via
 
 import (
 	"testing"
-
-	"github.com/boggydigital/testo"
 )
 
 func makeParserServer(t *testing.T) *Server {
@@ -33,9 +31,9 @@ func TestParseCommandOnly(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, request.command, "cleanup")
+	equalValues(t, request.command, "cleanup")
 }
 
 func TestParseSkipsEmptyArgs(t *testing.T) {
@@ -44,11 +42,11 @@ func TestParseSkipsEmptyArgs(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "", "  ", "--id", "1"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, request.command, "cleanup")
+	equalValues(t, request.command, "cleanup")
 
-	testo.DeepEqual(t, request.arguments["id"], []string{"1"})
+	deepEqual(t, request.arguments["id"], []string{"1"})
 }
 
 func TestParseCommandWithPrefix(t *testing.T) {
@@ -57,9 +55,9 @@ func TestParseCommandWithPrefix(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cl"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, request.command, "cleanup")
+	equalValues(t, request.command, "cleanup")
 }
 
 func TestParseUnknownCommand(t *testing.T) {
@@ -68,7 +66,7 @@ func TestParseUnknownCommand(t *testing.T) {
 
 	_, err := newParser(s).parse([]string{"xyz"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestParseDefaultCommand(t *testing.T) {
@@ -81,7 +79,7 @@ func TestParseDefaultCommand(t *testing.T) {
 
 	_, err := newParser(s).parse([]string{"xyz"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestParseDefaultCommandBareTokenForDefaultArgument(t *testing.T) {
@@ -94,11 +92,11 @@ func TestParseDefaultCommandBareTokenForDefaultArgument(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"1", "2"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, request.command, "cleanup")
+	equalValues(t, request.command, "cleanup")
 
-	testo.DeepEqual(t, request.arguments["id"], []string{"1", "2"})
+	deepEqual(t, request.arguments["id"], []string{"1", "2"})
 }
 
 func TestParseDefaultCommandWithParameter(t *testing.T) {
@@ -111,11 +109,11 @@ func TestParseDefaultCommandWithParameter(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"--id", "1"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, request.command, "cleanup")
+	equalValues(t, request.command, "cleanup")
 
-	testo.DeepEqual(t, request.arguments["id"], []string{"1"})
+	deepEqual(t, request.arguments["id"], []string{"1"})
 }
 
 func TestParseParameterWithValue(t *testing.T) {
@@ -124,9 +122,9 @@ func TestParseParameterWithValue(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "--id", "1"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["id"], []string{"1"})
+	deepEqual(t, request.arguments["id"], []string{"1"})
 }
 
 func TestParseParameterWithMultipleValues(t *testing.T) {
@@ -135,9 +133,9 @@ func TestParseParameterWithMultipleValues(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "--id", "1", "2"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["id"], []string{"1", "2"})
+	deepEqual(t, request.arguments["id"], []string{"1", "2"})
 }
 
 func TestParseParameterWithPrefix(t *testing.T) {
@@ -146,9 +144,9 @@ func TestParseParameterWithPrefix(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "--i", "1"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["id"], []string{"1"})
+	deepEqual(t, request.arguments["id"], []string{"1"})
 }
 
 func TestParseFlag(t *testing.T) {
@@ -157,13 +155,13 @@ func TestParseFlag(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "--all"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
 	_, ok := request.arguments["all"]
 
-	testo.EqualValues(t, ok, true)
+	equalValues(t, ok, true)
 
-	testo.DeepEqual(t, request.arguments["all"], []string{})
+	deepEqual(t, request.arguments["all"], []string{})
 }
 
 func TestParseFlagWithValueIsError(t *testing.T) {
@@ -172,7 +170,7 @@ func TestParseFlagWithValueIsError(t *testing.T) {
 
 	_, err := newParser(s).parse([]string{"cleanup", "--all", "1"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestParseFixedValuesExactMatch(t *testing.T) {
@@ -181,9 +179,9 @@ func TestParseFixedValuesExactMatch(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "--os", "Windows"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["os"], []string{"Windows"})
+	deepEqual(t, request.arguments["os"], []string{"Windows"})
 }
 
 func TestParseFixedValuesPrefixMatch(t *testing.T) {
@@ -192,9 +190,9 @@ func TestParseFixedValuesPrefixMatch(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "--os", "win"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["os"], []string{"Windows"})
+	deepEqual(t, request.arguments["os"], []string{"Windows"})
 }
 
 func TestParseFixedValuesInvalidIsError(t *testing.T) {
@@ -203,7 +201,7 @@ func TestParseFixedValuesInvalidIsError(t *testing.T) {
 
 	_, err := newParser(s).parse([]string{"cleanup", "--os", "Solaris"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestParseFixedValuesAmbiguousIsError(t *testing.T) {
@@ -216,7 +214,7 @@ func TestParseFixedValuesAmbiguousIsError(t *testing.T) {
 
 	_, err := newParser(s).parse([]string{"cleanup", "--os", "win"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestParseDefaultArgumentBareToken(t *testing.T) {
@@ -225,9 +223,9 @@ func TestParseDefaultArgumentBareToken(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "1"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["id"], []string{"1"})
+	deepEqual(t, request.arguments["id"], []string{"1"})
 }
 
 func TestParseDefaultArgumentBareTokenWithPrefix(t *testing.T) {
@@ -236,9 +234,9 @@ func TestParseDefaultArgumentBareTokenWithPrefix(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "1", "2"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["id"], []string{"1", "2"})
+	deepEqual(t, request.arguments["id"], []string{"1", "2"})
 }
 
 func TestParseBareTokenWithoutDefaultArgumentIsError(t *testing.T) {
@@ -251,7 +249,7 @@ func TestParseBareTokenWithoutDefaultArgumentIsError(t *testing.T) {
 
 	_, err := newParser(s).parse([]string{"cleanup", "1"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestParseDashedValueForUnrestrictedParameterIsError(t *testing.T) {
@@ -264,7 +262,7 @@ func TestParseDashedValueForUnrestrictedParameterIsError(t *testing.T) {
 
 	_, err := newParser(s).parse([]string{"cleanup", "--argument", "--foo", "--bar"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestParseDashedValueForUnrestrictedParameterOptIn(t *testing.T) {
@@ -277,9 +275,9 @@ func TestParseDashedValueForUnrestrictedParameterOptIn(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "--argument", "--foo", "--bar"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["argument"], []string{"--foo", "--bar"})
+	deepEqual(t, request.arguments["argument"], []string{"--foo", "--bar"})
 }
 
 func TestParseDashedTokenForDefaultArgumentIsError(t *testing.T) {
@@ -292,7 +290,7 @@ func TestParseDashedTokenForDefaultArgumentIsError(t *testing.T) {
 
 	_, err := newParser(s).parse([]string{"cleanup", "--foo"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestParseBareDashTokenIsError(t *testing.T) {
@@ -305,7 +303,7 @@ func TestParseBareDashTokenIsError(t *testing.T) {
 
 	_, err := newParser(s).parse([]string{"cleanup", "-"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestParseBareDoubleDashTokenIsError(t *testing.T) {
@@ -318,7 +316,7 @@ func TestParseBareDoubleDashTokenIsError(t *testing.T) {
 
 	_, err := newParser(s).parse([]string{"cleanup", "--"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestParseIntValueAccepted(t *testing.T) {
@@ -331,9 +329,9 @@ func TestParseIntValueAccepted(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "--id", "42"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["id"], []string{"42"})
+	deepEqual(t, request.arguments["id"], []string{"42"})
 }
 
 func TestParseIntValueStoredAsIs(t *testing.T) {
@@ -346,9 +344,9 @@ func TestParseIntValueStoredAsIs(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "--id", "042"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["id"], []string{"042"})
+	deepEqual(t, request.arguments["id"], []string{"042"})
 }
 
 func TestParseIntValueInvalid(t *testing.T) {
@@ -361,7 +359,7 @@ func TestParseIntValueInvalid(t *testing.T) {
 
 	_, err := newParser(s).parse([]string{"cleanup", "--id", "abc"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestParseIntValueMultiple(t *testing.T) {
@@ -374,9 +372,9 @@ func TestParseIntValueMultiple(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "--id", "1", "2"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["id"], []string{"1", "2"})
+	deepEqual(t, request.arguments["id"], []string{"1", "2"})
 }
 
 func TestParseIntValueNegativeOptIn(t *testing.T) {
@@ -389,9 +387,9 @@ func TestParseIntValueNegativeOptIn(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "--id", "-42"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["id"], []string{"-42"})
+	deepEqual(t, request.arguments["id"], []string{"-42"})
 }
 
 func TestParseDashedValueForFixedSetParameter(t *testing.T) {
@@ -404,9 +402,9 @@ func TestParseDashedValueForFixedSetParameter(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "--argument", "--foo"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["argument"], []string{"--foo"})
+	deepEqual(t, request.arguments["argument"], []string{"--foo"})
 }
 
 func TestParseDashedValueForFixedSetParameterInvalid(t *testing.T) {
@@ -419,7 +417,7 @@ func TestParseDashedValueForFixedSetParameterInvalid(t *testing.T) {
 
 	_, err := newParser(s).parse([]string{"cleanup", "--argument", "--baz"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestParseSingleValueParameterRejectsSecondValue(t *testing.T) {
@@ -432,7 +430,7 @@ func TestParseSingleValueParameterRejectsSecondValue(t *testing.T) {
 
 	_, err := newParser(s).parse([]string{"cleanup", "--id", "1", "2"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestParseRequiredArgumentMissing(t *testing.T) {
@@ -445,7 +443,7 @@ func TestParseRequiredArgumentMissing(t *testing.T) {
 
 	_, err := newParser(s).parse([]string{"cleanup"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestParseRequiredFlagMissing(t *testing.T) {
@@ -458,7 +456,7 @@ func TestParseRequiredFlagMissing(t *testing.T) {
 
 	_, err := newParser(s).parse([]string{"cleanup"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestParseRequiredFlagPresent(t *testing.T) {
@@ -471,11 +469,11 @@ func TestParseRequiredFlagPresent(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "--all"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
 	_, ok := request.arguments["all"]
 
-	testo.EqualValues(t, ok, true)
+	equalValues(t, ok, true)
 }
 
 func TestParseExclusiveArgumentsOnePresent(t *testing.T) {
@@ -490,11 +488,11 @@ func TestParseExclusiveArgumentsOnePresent(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "--flat"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
 	_, ok := request.arguments["flat"]
 
-	testo.EqualValues(t, ok, true)
+	equalValues(t, ok, true)
 }
 
 func TestParseExclusiveArgumentsTwoPresentIsError(t *testing.T) {
@@ -509,7 +507,7 @@ func TestParseExclusiveArgumentsTwoPresentIsError(t *testing.T) {
 
 	_, err := newParser(s).parse([]string{"cleanup", "--flat", "--sharded"})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestParseExclusiveArgumentsWithValues(t *testing.T) {
@@ -524,9 +522,9 @@ func TestParseExclusiveArgumentsWithValues(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"cleanup", "--flat", "a"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["flat"], []string{"a"})
+	deepEqual(t, request.arguments["flat"], []string{"a"})
 }
 
 func TestParseMissingArgs(t *testing.T) {
@@ -535,7 +533,7 @@ func TestParseMissingArgs(t *testing.T) {
 
 	_, err := newParser(s).parse([]string{})
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestUrlCommandOnly(t *testing.T) {
@@ -544,7 +542,7 @@ func TestUrlCommandOnly(t *testing.T) {
 
 	r.command = "cleanup"
 
-	testo.EqualValues(t, r.Url().String(), "cli://via/cleanup")
+	equalValues(t, r.Url().String(), "cli://via/cleanup")
 }
 
 func TestUrlSingleValue(t *testing.T) {
@@ -555,7 +553,7 @@ func TestUrlSingleValue(t *testing.T) {
 
 	r.arguments["id"] = append(r.arguments["id"], "1")
 
-	testo.EqualValues(t, r.Url().String(), "cli://via/cleanup?id=1")
+	equalValues(t, r.Url().String(), "cli://via/cleanup?id=1")
 }
 
 func TestUrlMultipleValuesCommaJoined(t *testing.T) {
@@ -568,7 +566,7 @@ func TestUrlMultipleValuesCommaJoined(t *testing.T) {
 
 	r.arguments["id"] = append(r.arguments["id"], "2")
 
-	testo.EqualValues(t, r.Url().String(), "cli://via/cleanup?id=1%2C2")
+	equalValues(t, r.Url().String(), "cli://via/cleanup?id=1%2C2")
 }
 
 func TestUrlFlagEncodedAsTrue(t *testing.T) {
@@ -579,7 +577,7 @@ func TestUrlFlagEncodedAsTrue(t *testing.T) {
 
 	r.arguments["all"] = []string{}
 
-	testo.EqualValues(t, r.Url().String(), "cli://via/cleanup?all=true")
+	equalValues(t, r.Url().String(), "cli://via/cleanup?all=true")
 }
 
 func TestUrlQueryKeysSorted(t *testing.T) {
@@ -592,7 +590,7 @@ func TestUrlQueryKeysSorted(t *testing.T) {
 
 	r.arguments["id"] = append(r.arguments["id"], "1")
 
-	testo.EqualValues(t, r.Url().String(), "cli://via/cleanup?id=1&slug=a")
+	equalValues(t, r.Url().String(), "cli://via/cleanup?id=1&slug=a")
 }
 
 func TestUrlMultipleArgumentsSorted(t *testing.T) {
@@ -607,7 +605,7 @@ func TestUrlMultipleArgumentsSorted(t *testing.T) {
 
 	r.arguments["all"] = []string{}
 
-	testo.EqualValues(t, r.Url().String(), "cli://via/cleanup?all=true&id=1&os=macOS")
+	equalValues(t, r.Url().String(), "cli://via/cleanup?all=true&id=1&os=macOS")
 }
 
 func TestUrlEmptyValuesEncodedAsTrue(t *testing.T) {
@@ -618,7 +616,7 @@ func TestUrlEmptyValuesEncodedAsTrue(t *testing.T) {
 
 	r.arguments["id"] = []string{}
 
-	testo.EqualValues(t, r.Url().String(), "cli://via/cleanup?id=true")
+	equalValues(t, r.Url().String(), "cli://via/cleanup?id=true")
 }
 
 func TestParseAliasMatchesCanonicalCommand(t *testing.T) {
@@ -631,11 +629,11 @@ func TestParseAliasMatchesCanonicalCommand(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"list"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, request.command, "cleanup")
+	equalValues(t, request.command, "cleanup")
 
-	testo.EqualValues(t, c.name, "cleanup")
+	equalValues(t, c.name, "cleanup")
 }
 
 func TestParseAliasPrefixMatches(t *testing.T) {
@@ -648,9 +646,9 @@ func TestParseAliasPrefixMatches(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"lis"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, request.command, "cleanup")
+	equalValues(t, request.command, "cleanup")
 }
 
 func TestParseAliasUrlPathCanonical(t *testing.T) {
@@ -663,9 +661,9 @@ func TestParseAliasUrlPathCanonical(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"list"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, request.Url().String(), "cli://via/cleanup")
+	equalValues(t, request.Url().String(), "cli://via/cleanup")
 }
 
 func TestParseAliasWithParameters(t *testing.T) {
@@ -680,7 +678,7 @@ func TestParseAliasWithParameters(t *testing.T) {
 
 	request, err := newParser(s).parse([]string{"list", "--id", "42"})
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.EqualValues(t, request.Url().String(), "cli://via/cleanup?id=42")
+	equalValues(t, request.Url().String(), "cli://via/cleanup?id=42")
 }

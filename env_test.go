@@ -2,8 +2,6 @@ package via
 
 import (
 	"testing"
-
-	"github.com/boggydigital/testo"
 )
 
 func getenvFromMap(vars map[string]string) func(string) string {
@@ -15,22 +13,22 @@ func getenvFromMap(vars map[string]string) func(string) string {
 
 func TestArgEnvCommandScoped(t *testing.T) {
 
-	testo.EqualValues(t, argEnv("myapp", "cleanup", "id"), "MYAPP_CLEANUP_ID")
+	equalValues(t, argEnv("myapp", "cleanup", "id"), "MYAPP_CLEANUP_ID")
 }
 
 func TestArgEnvCommandIndependent(t *testing.T) {
 
-	testo.EqualValues(t, argEnv("myapp", "", "id"), "MYAPP_ID")
+	equalValues(t, argEnv("myapp", "", "id"), "MYAPP_ID")
 }
 
 func TestArgEnvEmptyArg(t *testing.T) {
 
-	testo.EqualValues(t, argEnv("myapp", "cleanup", ""), "")
+	equalValues(t, argEnv("myapp", "cleanup", ""), "")
 }
 
 func TestArgEnvEmptyAppName(t *testing.T) {
 
-	testo.EqualValues(t, argEnv("", "cleanup", "id"), "CLEANUP_ID")
+	equalValues(t, argEnv("", "cleanup", "id"), "CLEANUP_ID")
 }
 
 func TestReadEnvArgsFillsFromCommandScopedEnv(t *testing.T) {
@@ -49,9 +47,9 @@ func TestReadEnvArgsFillsFromCommandScopedEnv(t *testing.T) {
 
 	err := readEnvArgs(s, request)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["os"], []string{"macOS"})
+	deepEqual(t, request.arguments["os"], []string{"macOS"})
 }
 
 func TestReadEnvArgsFallsBackToCommandIndependentEnv(t *testing.T) {
@@ -70,9 +68,9 @@ func TestReadEnvArgsFallsBackToCommandIndependentEnv(t *testing.T) {
 
 	err := readEnvArgs(s, request)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["os"], []string{"Linux"})
+	deepEqual(t, request.arguments["os"], []string{"Linux"})
 }
 
 func TestReadEnvArgsCommandScopedWinsOverIndependent(t *testing.T) {
@@ -91,9 +89,9 @@ func TestReadEnvArgsCommandScopedWinsOverIndependent(t *testing.T) {
 
 	err := readEnvArgs(s, request)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["os"], []string{"macOS"})
+	deepEqual(t, request.arguments["os"], []string{"macOS"})
 }
 
 func TestReadEnvArgsSkipsWhenUserProvidedValues(t *testing.T) {
@@ -114,9 +112,9 @@ func TestReadEnvArgsSkipsWhenUserProvidedValues(t *testing.T) {
 
 	err := readEnvArgs(s, request)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["os"], []string{"Windows"})
+	deepEqual(t, request.arguments["os"], []string{"Windows"})
 }
 
 func TestReadEnvArgsSplitsMultipleValues(t *testing.T) {
@@ -135,9 +133,9 @@ func TestReadEnvArgsSplitsMultipleValues(t *testing.T) {
 
 	err := readEnvArgs(s, request)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["id"], []string{"1", "2", "3"})
+	deepEqual(t, request.arguments["id"], []string{"1", "2", "3"})
 }
 
 func TestReadEnvArgsSingleValueNotSplit(t *testing.T) {
@@ -156,9 +154,9 @@ func TestReadEnvArgsSingleValueNotSplit(t *testing.T) {
 
 	err := readEnvArgs(s, request)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["os"], []string{"macOS"})
+	deepEqual(t, request.arguments["os"], []string{"macOS"})
 }
 
 func TestReadEnvArgsValidatesAgainstFixedSet(t *testing.T) {
@@ -177,7 +175,7 @@ func TestReadEnvArgsValidatesAgainstFixedSet(t *testing.T) {
 
 	err := readEnvArgs(s, request)
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestReadEnvArgsPrefixMatchAgainstFixedSet(t *testing.T) {
@@ -196,9 +194,9 @@ func TestReadEnvArgsPrefixMatchAgainstFixedSet(t *testing.T) {
 
 	err := readEnvArgs(s, request)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["os"], []string{"Windows"})
+	deepEqual(t, request.arguments["os"], []string{"Windows"})
 }
 
 func TestReadEnvArgsAmbiguousValueIsError(t *testing.T) {
@@ -217,7 +215,7 @@ func TestReadEnvArgsAmbiguousValueIsError(t *testing.T) {
 
 	err := readEnvArgs(s, request)
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestReadEnvArgsFlagPresenceFromEnv(t *testing.T) {
@@ -236,11 +234,11 @@ func TestReadEnvArgsFlagPresenceFromEnv(t *testing.T) {
 
 	err := readEnvArgs(s, request)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
 	_, ok := request.arguments["all"]
 
-	testo.EqualValues(t, ok, true)
+	equalValues(t, ok, true)
 }
 
 func TestReadEnvArgsFlagSkippedWhenUserProvided(t *testing.T) {
@@ -261,11 +259,11 @@ func TestReadEnvArgsFlagSkippedWhenUserProvided(t *testing.T) {
 
 	err := readEnvArgs(s, request)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
 	_, ok := request.arguments["all"]
 
-	testo.EqualValues(t, ok, true)
+	equalValues(t, ok, true)
 }
 
 func TestReadEnvArgsFlagNotSetWhenEnvAbsent(t *testing.T) {
@@ -284,11 +282,11 @@ func TestReadEnvArgsFlagNotSetWhenEnvAbsent(t *testing.T) {
 
 	err := readEnvArgs(s, request)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
 	_, ok := request.arguments["all"]
 
-	testo.EqualValues(t, ok, false)
+	equalValues(t, ok, false)
 }
 
 func TestReadEnvArgsFlagNotSetWhenEnvFalse(t *testing.T) {
@@ -307,11 +305,11 @@ func TestReadEnvArgsFlagNotSetWhenEnvFalse(t *testing.T) {
 
 	err := readEnvArgs(s, request)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
 	_, ok := request.arguments["all"]
 
-	testo.EqualValues(t, ok, false)
+	equalValues(t, ok, false)
 }
 
 func TestReadEnvArgsFlagNotSetWhenEnvZero(t *testing.T) {
@@ -330,11 +328,11 @@ func TestReadEnvArgsFlagNotSetWhenEnvZero(t *testing.T) {
 
 	err := readEnvArgs(s, request)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
 	_, ok := request.arguments["all"]
 
-	testo.EqualValues(t, ok, false)
+	equalValues(t, ok, false)
 }
 
 func TestReadEnvArgsRejectsCommaInSingleValue(t *testing.T) {
@@ -353,7 +351,7 @@ func TestReadEnvArgsRejectsCommaInSingleValue(t *testing.T) {
 
 	err := readEnvArgs(s, request)
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }
 
 func TestReadEnvArgsIntValueAccepted(t *testing.T) {
@@ -372,9 +370,9 @@ func TestReadEnvArgsIntValueAccepted(t *testing.T) {
 
 	err := readEnvArgs(s, request)
 
-	testo.Error(t, err, false)
+	hasError(t, err, false)
 
-	testo.DeepEqual(t, request.arguments["id"], []string{"123"})
+	deepEqual(t, request.arguments["id"], []string{"123"})
 }
 
 func TestReadEnvArgsIntValueInvalid(t *testing.T) {
@@ -393,5 +391,5 @@ func TestReadEnvArgsIntValueInvalid(t *testing.T) {
 
 	err := readEnvArgs(s, request)
 
-	testo.Error(t, err, true)
+	hasError(t, err, true)
 }

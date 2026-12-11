@@ -2,8 +2,6 @@ package via
 
 import (
 	"testing"
-
-	"github.com/boggydigital/testo"
 )
 
 func TestParamAddsParameter(t *testing.T) {
@@ -14,11 +12,11 @@ func TestParamAddsParameter(t *testing.T) {
 
 	p := c.matchParameter("id")
 
-	testo.EqualValues(t, p.name, "id")
+	equalValues(t, p.name, "id")
 
-	testo.EqualValues(t, p.opts, OptDefaultArg|OptMultiple)
+	equalValues(t, p.opts, OptDefaultArg|OptMultiple)
 
-	testo.EqualValues(t, len(c.parameters), 1)
+	equalValues(t, len(c.parameters), 1)
 }
 
 func TestParamRejectsEmptyName(t *testing.T) {
@@ -27,9 +25,9 @@ func TestParamRejectsEmptyName(t *testing.T) {
 
 	c.Param("", 0)
 
-	testo.EqualValues(t, len(c.errs), 1)
+	equalValues(t, len(c.errs), 1)
 
-	testo.EqualValues(t, c.errs[0].Error(), "via: parameter name cannot be empty")
+	equalValues(t, c.errs[0].Error(), "via: parameter name cannot be empty")
 }
 
 func TestParamRejectsWhitespaceName(t *testing.T) {
@@ -38,9 +36,9 @@ func TestParamRejectsWhitespaceName(t *testing.T) {
 
 	c.Param("   ", 0)
 
-	testo.EqualValues(t, len(c.errs), 1)
+	equalValues(t, len(c.errs), 1)
 
-	testo.EqualValues(t, c.errs[0].Error(), "via: parameter name cannot be empty")
+	equalValues(t, c.errs[0].Error(), "via: parameter name cannot be empty")
 }
 
 func TestParamRejectsDuplicateName(t *testing.T) {
@@ -51,9 +49,9 @@ func TestParamRejectsDuplicateName(t *testing.T) {
 
 	c.Param("id", 0)
 
-	testo.EqualValues(t, len(c.errs), 1)
+	equalValues(t, len(c.errs), 1)
 
-	testo.EqualValues(t, c.errs[0].Error(), `via: duplicate parameter name: "id"`)
+	equalValues(t, c.errs[0].Error(), `via: duplicate parameter name: "id"`)
 }
 
 func TestParamDoesNotAppendEmptyName(t *testing.T) {
@@ -62,7 +60,7 @@ func TestParamDoesNotAppendEmptyName(t *testing.T) {
 
 	c.Param("", 0)
 
-	testo.EqualValues(t, len(c.parameters), 0)
+	equalValues(t, len(c.parameters), 0)
 }
 
 func TestParamDoesNotAppendDuplicateName(t *testing.T) {
@@ -73,7 +71,7 @@ func TestParamDoesNotAppendDuplicateName(t *testing.T) {
 
 	c.Param("id", 0)
 
-	testo.EqualValues(t, len(c.parameters), 1)
+	equalValues(t, len(c.parameters), 1)
 }
 
 func TestParamStripsName(t *testing.T) {
@@ -84,7 +82,7 @@ func TestParamStripsName(t *testing.T) {
 
 	p := c.matchParameter("id")
 
-	testo.EqualValues(t, p.name, "id")
+	equalValues(t, p.name, "id")
 }
 
 func TestParamSetsValues(t *testing.T) {
@@ -95,7 +93,7 @@ func TestParamSetsValues(t *testing.T) {
 
 	p := c.matchParameter("os")
 
-	testo.DeepEqual(t, p.values, []string{"Windows", "macOS", "Linux"})
+	deepEqual(t, p.values, []string{"Windows", "macOS", "Linux"})
 }
 
 func TestParamChains(t *testing.T) {
@@ -104,23 +102,23 @@ func TestParamChains(t *testing.T) {
 
 	result := c.Param("id", 0).Param("slug", 0)
 
-	testo.EqualValues(t, result, c)
+	equalValues(t, result, c)
 
-	testo.EqualValues(t, len(c.parameters), 2)
+	equalValues(t, len(c.parameters), 2)
 }
 
 func TestIsDefault(t *testing.T) {
 
 	c := &Command{name: "cleanup", isDefault: true}
 
-	testo.EqualValues(t, c.isDefault, true)
+	equalValues(t, c.isDefault, true)
 }
 
 func TestIsNotDefault(t *testing.T) {
 
 	c := &Command{name: "cleanup"}
 
-	testo.EqualValues(t, c.isDefault, false)
+	equalValues(t, c.isDefault, false)
 }
 
 func TestMatchParameter(t *testing.T) {
@@ -131,7 +129,7 @@ func TestMatchParameter(t *testing.T) {
 
 	p := c.matchParameter("id")
 
-	testo.EqualValues(t, p.name, "id")
+	equalValues(t, p.name, "id")
 
-	testo.Nil(t, c.matchParameter("slug"), true)
+	isNil(t, c.matchParameter("slug"), true)
 }
