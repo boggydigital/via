@@ -506,7 +506,7 @@ func (s *Server) printCommandHelp(command *Command, w io.Writer) error {
 		}
 
 		if p.supportsEnvValues() {
-			markers = append(markers, "env")
+			markers = append(markers, "env "+argEnv(s.appName, command.name, p.name))
 		}
 
 		if p.isRequired() {

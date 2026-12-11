@@ -832,9 +832,9 @@ func TestPrintCommandHelpPrintsBracketedOptionsAndDefaultMarker(t *testing.T) {
 
 	testo.Error(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "lang-code (supports multiple values, env), values: en, ru"), true)
+	testo.EqualValues(t, strings.Contains(out.String(), "lang-code (supports multiple values, env MYAPP_CLEANUP_LANG-CODE), values: en, ru"), true)
 
-	testo.EqualValues(t, strings.Contains(out.String(), "layout (env), values: flat (default), sharded"), true)
+	testo.EqualValues(t, strings.Contains(out.String(), "layout (env MYAPP_CLEANUP_LAYOUT), values: flat (default), sharded"), true)
 }
 
 func TestPrintCommandHelpPrintsDescription(t *testing.T) {
