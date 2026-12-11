@@ -184,6 +184,34 @@ func TestReadEnvArgsFlagNotSetWhenEnvAbsent(t *testing.T) {
 	testo.EqualValues(t, ok, false)
 }
 
+func TestReadEnvArgsFlagNotSetWhenEnvFalse(t *testing.T) {
+	os.Setenv("MYAPP_CLEANUP_ALL", "false")
+	defer os.Unsetenv("MYAPP_CLEANUP_ALL")
+	s := NewServer("myapp")
+	c := s.Cmd("cleanup", nil)
+	c.Param("all", OptEnv|OptFlag)
+	request := &request{arguments: make(map[string][]string)}
+	request.command = "cleanup"
+	err := readEnvArgs(s, request)
+	testo.Error(t, err, false)
+	_, ok := request.arguments["all"]
+	testo.EqualValues(t, ok, false)
+}
+
+func TestReadEnvArgsFlagNotSetWhenEnvZero(t *testing.T) {
+	os.Setenv("MYAPP_CLEANUP_ALL", "0")
+	defer os.Unsetenv("MYAPP_CLEANUP_ALL")
+	s := NewServer("myapp")
+	c := s.Cmd("cleanup", nil)
+	c.Param("all", OptEnv|OptFlag)
+	request := &request{arguments: make(map[string][]string)}
+	request.command = "cleanup"
+	err := readEnvArgs(s, request)
+	testo.Error(t, err, false)
+	_, ok := request.arguments["all"]
+	testo.EqualValues(t, ok, false)
+}
+
 func TestReadEnvArgsIntValueAccepted(t *testing.T) {
 	os.Setenv("MYAPP_CLEANUP_ID", "123")
 	defer os.Unsetenv("MYAPP_CLEANUP_ID")

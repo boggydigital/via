@@ -6,6 +6,15 @@ import (
 	"strings"
 )
 
+// isFalseValue reports whether an env value disables a flag.
+func isFalseValue(val string) bool {
+	switch strings.ToLower(strings.TrimSpace(val)) {
+	case "0", "false":
+		return true
+	}
+	return false
+}
+
 // argEnv returns the env key for an argument: command-scoped (APP_CMD_ARG)
 // when a command is given, command-independent (APP_ARG) otherwise.
 func argEnv(appName, command, arg string) string {
@@ -56,7 +65,7 @@ func readEnvArgs(server *Server, req *request) error {
 			if _, ok := req.arguments[param.name]; ok {
 				continue // user already provided the flag — skip env
 			}
-			if envVal != "" {
+			if envVal != "" && !isFalseValue(envVal) {
 				req.arguments[param.name] = []string{}
 			}
 			continue
