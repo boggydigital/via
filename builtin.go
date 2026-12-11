@@ -37,13 +37,15 @@ func (s *Server) helpHandler(u *url.URL) error {
 		}
 	}
 
-	s.printHelp(cmd)
-
-	return nil
+	return s.printHelp(cmd, s.out)
 }
 
 func (s *Server) versionHandler(_ *url.URL) error {
-	fmt.Println(versionLine(s.appName))
+
+	if _, err := fmt.Fprintln(s.out, versionLine(s.appName)); err != nil {
+		return err
+	}
+
 	return nil
 }
 

@@ -1,11 +1,17 @@
 package via
 
 import (
-	"os"
 	"testing"
 
 	"github.com/boggydigital/testo"
 )
+
+func getenvFromMap(vars map[string]string) func(string) string {
+
+	return func(key string) string {
+		return vars[key]
+	}
+}
 
 func TestArgEnvCommandScoped(t *testing.T) {
 
@@ -29,11 +35,9 @@ func TestArgEnvEmptyAppName(t *testing.T) {
 
 func TestReadEnvArgsFillsFromCommandScopedEnv(t *testing.T) {
 
-	os.Setenv("MYAPP_CLEANUP_OS", "macOS")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_OS")
-
 	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "macOS"})
 
 	c := s.Cmd("cleanup", nil)
 
@@ -52,11 +56,9 @@ func TestReadEnvArgsFillsFromCommandScopedEnv(t *testing.T) {
 
 func TestReadEnvArgsFallsBackToCommandIndependentEnv(t *testing.T) {
 
-	os.Setenv("MYAPP_OS", "Linux")
-
-	defer os.Unsetenv("MYAPP_OS")
-
 	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_OS": "Linux"})
 
 	c := s.Cmd("cleanup", nil)
 
@@ -75,15 +77,9 @@ func TestReadEnvArgsFallsBackToCommandIndependentEnv(t *testing.T) {
 
 func TestReadEnvArgsCommandScopedWinsOverIndependent(t *testing.T) {
 
-	os.Setenv("MYAPP_CLEANUP_OS", "macOS")
-
-	os.Setenv("MYAPP_OS", "Linux")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_OS")
-
-	defer os.Unsetenv("MYAPP_OS")
-
 	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "macOS", "MYAPP_OS": "Linux"})
 
 	c := s.Cmd("cleanup", nil)
 
@@ -102,11 +98,9 @@ func TestReadEnvArgsCommandScopedWinsOverIndependent(t *testing.T) {
 
 func TestReadEnvArgsSkipsWhenUserProvidedValues(t *testing.T) {
 
-	os.Setenv("MYAPP_CLEANUP_OS", "macOS")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_OS")
-
 	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "macOS"})
 
 	c := s.Cmd("cleanup", nil)
 
@@ -127,11 +121,9 @@ func TestReadEnvArgsSkipsWhenUserProvidedValues(t *testing.T) {
 
 func TestReadEnvArgsSplitsMultipleValues(t *testing.T) {
 
-	os.Setenv("MYAPP_CLEANUP_ID", "1,2,3")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_ID")
-
 	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_ID": "1,2,3"})
 
 	c := s.Cmd("cleanup", nil)
 
@@ -150,11 +142,9 @@ func TestReadEnvArgsSplitsMultipleValues(t *testing.T) {
 
 func TestReadEnvArgsSingleValueNotSplit(t *testing.T) {
 
-	os.Setenv("MYAPP_CLEANUP_OS", "macOS")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_OS")
-
 	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "macOS"})
 
 	c := s.Cmd("cleanup", nil)
 
@@ -173,11 +163,9 @@ func TestReadEnvArgsSingleValueNotSplit(t *testing.T) {
 
 func TestReadEnvArgsValidatesAgainstFixedSet(t *testing.T) {
 
-	os.Setenv("MYAPP_CLEANUP_OS", "Solaris")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_OS")
-
 	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "Solaris"})
 
 	c := s.Cmd("cleanup", nil)
 
@@ -194,11 +182,9 @@ func TestReadEnvArgsValidatesAgainstFixedSet(t *testing.T) {
 
 func TestReadEnvArgsPrefixMatchAgainstFixedSet(t *testing.T) {
 
-	os.Setenv("MYAPP_CLEANUP_OS", "win")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_OS")
-
 	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "win"})
 
 	c := s.Cmd("cleanup", nil)
 
@@ -217,11 +203,9 @@ func TestReadEnvArgsPrefixMatchAgainstFixedSet(t *testing.T) {
 
 func TestReadEnvArgsAmbiguousValueIsError(t *testing.T) {
 
-	os.Setenv("MYAPP_CLEANUP_OS", "win")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_OS")
-
 	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "win"})
 
 	c := s.Cmd("cleanup", nil)
 
@@ -238,11 +222,9 @@ func TestReadEnvArgsAmbiguousValueIsError(t *testing.T) {
 
 func TestReadEnvArgsFlagPresenceFromEnv(t *testing.T) {
 
-	os.Setenv("MYAPP_CLEANUP_ALL", "1")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_ALL")
-
 	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_ALL": "1"})
 
 	c := s.Cmd("cleanup", nil)
 
@@ -263,11 +245,9 @@ func TestReadEnvArgsFlagPresenceFromEnv(t *testing.T) {
 
 func TestReadEnvArgsFlagSkippedWhenUserProvided(t *testing.T) {
 
-	os.Setenv("MYAPP_CLEANUP_ALL", "1")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_ALL")
-
 	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_ALL": "1"})
 
 	c := s.Cmd("cleanup", nil)
 
@@ -290,11 +270,9 @@ func TestReadEnvArgsFlagSkippedWhenUserProvided(t *testing.T) {
 
 func TestReadEnvArgsFlagNotSetWhenEnvAbsent(t *testing.T) {
 
-	os.Unsetenv("MYAPP_CLEANUP_ALL")
-
-	os.Unsetenv("MYAPP_ALL")
-
 	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{})
 
 	c := s.Cmd("cleanup", nil)
 
@@ -315,11 +293,9 @@ func TestReadEnvArgsFlagNotSetWhenEnvAbsent(t *testing.T) {
 
 func TestReadEnvArgsFlagNotSetWhenEnvFalse(t *testing.T) {
 
-	os.Setenv("MYAPP_CLEANUP_ALL", "false")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_ALL")
-
 	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_ALL": "false"})
 
 	c := s.Cmd("cleanup", nil)
 
@@ -340,11 +316,9 @@ func TestReadEnvArgsFlagNotSetWhenEnvFalse(t *testing.T) {
 
 func TestReadEnvArgsFlagNotSetWhenEnvZero(t *testing.T) {
 
-	os.Setenv("MYAPP_CLEANUP_ALL", "0")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_ALL")
-
 	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_ALL": "0"})
 
 	c := s.Cmd("cleanup", nil)
 
@@ -365,11 +339,9 @@ func TestReadEnvArgsFlagNotSetWhenEnvZero(t *testing.T) {
 
 func TestReadEnvArgsRejectsCommaInSingleValue(t *testing.T) {
 
-	os.Setenv("MYAPP_CLEANUP_OS", "Windows,macOS")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_OS")
-
 	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "Windows,macOS"})
 
 	c := s.Cmd("cleanup", nil)
 
@@ -386,11 +358,9 @@ func TestReadEnvArgsRejectsCommaInSingleValue(t *testing.T) {
 
 func TestReadEnvArgsIntValueAccepted(t *testing.T) {
 
-	os.Setenv("MYAPP_CLEANUP_ID", "123")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_ID")
-
 	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_ID": "123"})
 
 	c := s.Cmd("cleanup", nil)
 
@@ -409,11 +379,9 @@ func TestReadEnvArgsIntValueAccepted(t *testing.T) {
 
 func TestReadEnvArgsIntValueInvalid(t *testing.T) {
 
-	os.Setenv("MYAPP_CLEANUP_ID", "notanint")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_ID")
-
 	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_ID": "notanint"})
 
 	c := s.Cmd("cleanup", nil)
 

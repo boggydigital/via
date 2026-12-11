@@ -2,7 +2,6 @@ package via
 
 import (
 	"log/slog"
-	"os"
 	"strings"
 )
 
@@ -54,11 +53,11 @@ func readEnvArgs(server *Server, req *request) error {
 		}
 
 		envKey := argEnv(server.appName, req.command, param.name)
-		envVal := os.Getenv(envKey)
+		envVal := server.getenv(envKey)
 
 		if envVal == "" {
 			envKey = argEnv(server.appName, "", param.name)
-			envVal = os.Getenv(envKey)
+			envVal = server.getenv(envKey)
 		}
 
 		if param.isFlag() {

@@ -3,7 +3,9 @@ package via
 import (
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
+	"os"
 	"slices"
 	"sort"
 	"strings"
@@ -14,6 +16,9 @@ type Server struct {
 	commands     []*Command
 	descriptions map[string][]string
 	errs         []error
+	out          io.Writer
+	errOut       io.Writer
+	getenv       func(string) string
 }
 
 // NewServer creates a new server.
@@ -22,7 +27,13 @@ type Server struct {
 // surface from Serve().
 func NewServer(appName string, names ...BuiltinCommand) *Server {
 
-	s := &Server{appName: strings.TrimSpace(appName), descriptions: make(map[string][]string)}
+	s := &Server{
+		appName:      strings.TrimSpace(appName),
+		descriptions: make(map[string][]string),
+		out:          os.Stdout,
+		errOut:       os.Stderr,
+		getenv:       os.Getenv,
+	}
 
 	if s.appName == "" {
 		s.errs = append(s.errs, ErrAppNameEmpty)
@@ -343,7 +354,7 @@ func (s *Server) verify() error {
 }
 
 // Serve parses args, builds the URL, and calls the command handler.
-// Usage errors print the app help before returning the error.
+// Usage errors print the app help to stderr before returning the error.
 // Exit code 1 on any error.
 func (s *Server) Serve(args []string) error {
 
@@ -364,12 +375,16 @@ func (s *Server) Serve(args []string) error {
 					continue
 				}
 				if suggestion := s.suggestCommand(token); suggestion != "" {
-					fmt.Printf("Did you mean %q?\n\n", suggestion)
+					if _, err := fmt.Fprintf(s.errOut, "Did you mean %q?\n\n", suggestion); err != nil {
+						slog.Error("via: suggestion output failed", "err", err)
+					}
 				}
 				break
 			}
 
-			s.printAppHelp()
+			if err := s.printAppHelp(s.errOut); err != nil {
+				slog.Error("via: help output failed", "err", err)
+			}
 		} else {
 			slog.Error("via: parse failed", "err", err)
 		}
@@ -380,7 +395,9 @@ func (s *Server) Serve(args []string) error {
 	command := s.commandByVerb(req.command)
 
 	if command == nil {
-		s.printAppHelp()
+		if err := s.printAppHelp(s.errOut); err != nil {
+			slog.Error("via: help output failed", "err", err)
+		}
 		return ErrCommandUnknown
 	}
 
@@ -398,59 +415,83 @@ func (s *Server) Serve(args []string) error {
 }
 
 // printHelp prints app help, or command help for the given command.
-func (s *Server) printHelp(command *Command) {
+// It returns an error if the output cannot be written.
+func (s *Server) printHelp(command *Command, w io.Writer) error {
 
 	if command == nil {
-		s.printAppHelp()
-		return
+		return s.printAppHelp(w)
 	}
 
-	s.printCommandHelp(command)
+	return s.printCommandHelp(command, w)
 }
 
-func (s *Server) printAppHelp() {
+func (s *Server) printAppHelp(w io.Writer) error {
 
-	fmt.Printf("Usage: %s <command> [-arguments [values]]\n\n", s.appName)
-	fmt.Println("Commands:")
+	if _, err := fmt.Fprintf(w, "Usage: %s <command> [-arguments [values]]\n\n", s.appName); err != nil {
+		return err
+	}
+
+	if _, err := fmt.Fprintln(w, "Commands:"); err != nil {
+		return err
+	}
 
 	for _, c := range s.commands {
 		marker := ""
 		if c.isDefault {
 			marker = " (default)"
 		}
-		fmt.Printf("  %s%s\n", c.name, marker)
+		if _, err := fmt.Fprintf(w, "  %s%s\n", c.name, marker); err != nil {
+			return err
+		}
 	}
 
 	if desc := s.descriptions["help"]; len(desc) > 0 {
-		fmt.Println()
+		if _, err := fmt.Fprintln(w); err != nil {
+			return err
+		}
 		for _, line := range desc {
-			fmt.Println(line)
+			if _, err := fmt.Fprintln(w, line); err != nil {
+				return err
+			}
 		}
 	}
+
+	return nil
 }
 
-func (s *Server) printCommandHelp(command *Command) {
+func (s *Server) printCommandHelp(command *Command, w io.Writer) error {
 
 	usageStr := fmt.Sprintf("Usage: %s %s", s.appName, command.name)
 
 	if len(command.parameters) > 0 {
 		usageStr += " [-arguments [values]]"
 	}
-	fmt.Println(usageStr + "\n")
+
+	if _, err := fmt.Fprintln(w, usageStr+"\n"); err != nil {
+		return err
+	}
 
 	if desc := s.descriptions[command.name]; len(desc) > 0 {
 		for _, line := range desc {
-			fmt.Println(line)
+			if _, err := fmt.Fprintln(w, line); err != nil {
+				return err
+			}
 		}
-		fmt.Println()
+		if _, err := fmt.Fprintln(w); err != nil {
+			return err
+		}
 	}
 
 	if len(command.parameters) == 0 {
-		fmt.Println("Command has no arguments.")
-		return
+		if _, err := fmt.Fprintln(w, "Command has no arguments."); err != nil {
+			return err
+		}
+		return nil
 	}
 
-	fmt.Println("Arguments:")
+	if _, err := fmt.Fprintln(w, "Arguments:"); err != nil {
+		return err
+	}
 
 	for _, p := range command.parameters {
 
@@ -499,6 +540,10 @@ func (s *Server) printCommandHelp(command *Command) {
 			line += ", values: " + strings.Join(values, ", ")
 		}
 
-		fmt.Printf("  %s\n", line)
+		if _, err := fmt.Fprintf(w, "  %s\n", line); err != nil {
+			return err
+		}
 	}
+
+	return nil
 }

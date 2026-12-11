@@ -84,11 +84,13 @@ func TestVersionCommandPrintsAppNameAndVersion(t *testing.T) {
 
 	s := NewServer("myapp", BuiltinVersion)
 
-	out := captureStdout(t, func() { s.Serve([]string{"version"}) })
+	var out strings.Builder
+	s.out = &out
+	s.Serve([]string{"version"})
 
-	testo.EqualValues(t, strings.Contains(out, "myapp"), true)
+	testo.EqualValues(t, strings.Contains(out.String(), "myapp"), true)
 
-	testo.EqualValues(t, strings.Contains(out, "v1.4.2"), true)
+	testo.EqualValues(t, strings.Contains(out.String(), "v1.4.2"), true)
 }
 
 func TestVersionCommandPrintsWithoutVersion(t *testing.T) {
@@ -101,18 +103,44 @@ func TestVersionCommandPrintsWithoutVersion(t *testing.T) {
 
 	s := NewServer("myapp", BuiltinVersion)
 
-	out := captureStdout(t, func() { s.Serve([]string{"version"}) })
+	var out strings.Builder
+	s.out = &out
+	s.Serve([]string{"version"})
 
-	testo.EqualValues(t, strings.Contains(out, "myapp"), true)
+	testo.EqualValues(t, strings.Contains(out.String(), "myapp"), true)
 }
 
 func TestHelpCommandListsBuiltins(t *testing.T) {
 
 	s := NewServer("myapp", BuiltinHelp, BuiltinVersion)
 
-	out := captureStdout(t, func() { s.Serve([]string{"help", "version"}) })
+	var out strings.Builder
+	s.out = &out
+	s.Serve([]string{"help", "version"})
 
-	testo.EqualValues(t, strings.Contains(out, "version"), true)
+	testo.EqualValues(t, strings.Contains(out.String(), "version"), true)
+}
+
+func TestHelpCommandReturnsErrorOnWriteFailure(t *testing.T) {
+
+	s := NewServer("myapp", BuiltinHelp)
+
+	s.out = failingWriter{}
+
+	err := s.Serve([]string{"help"})
+
+	testo.Error(t, err, true)
+}
+
+func TestVersionCommandReturnsErrorOnWriteFailure(t *testing.T) {
+
+	s := NewServer("myapp", BuiltinVersion)
+
+	s.out = failingWriter{}
+
+	err := s.Serve([]string{"version"})
+
+	testo.Error(t, err, true)
 }
 
 func TestHelpCommandHasDescription(t *testing.T) {

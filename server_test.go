@@ -1,42 +1,13 @@
 package via
 
 import (
-	"io"
+	"errors"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 
 	"github.com/boggydigital/testo"
 )
-
-// captureStdout runs f with os.Stdout redirected to a pipe and returns the output.
-func captureStdout(t *testing.T, f func()) string {
-
-	t.Helper()
-
-	old := os.Stdout
-
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	os.Stdout = w
-
-	defer func() { os.Stdout = old }()
-
-	f()
-
-	w.Close()
-
-	out, err := io.ReadAll(r)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return string(out)
-}
 
 func TestCmdAddsCommand(t *testing.T) {
 
@@ -622,16 +593,14 @@ func TestServeUnknownCommand(t *testing.T) {
 
 func TestServeEnvFillBeforeDefaults(t *testing.T) {
 
-	os.Setenv("MYAPP_CLEANUP_OS", "macOS")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_OS")
-
 	var calls []string
 
 	s := makeServeServer(t, func(u *url.URL) error {
 		calls = append(calls, u.String())
 		return nil
 	})
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "macOS"})
 
 	err := s.Serve([]string{"cleanup", "--id", "1"})
 
@@ -642,10 +611,6 @@ func TestServeEnvFillBeforeDefaults(t *testing.T) {
 
 func TestServeDefaultValueAppliedWhenNothingProvided(t *testing.T) {
 
-	os.Unsetenv("MYAPP_CLEANUP_OS")
-
-	os.Unsetenv("MYAPP_OS")
-
 	var calls []string
 
 	s := NewServer("myapp")
@@ -656,6 +621,8 @@ func TestServeDefaultValueAppliedWhenNothingProvided(t *testing.T) {
 	})
 
 	c.Param("os", OptFirstValDefault, "Windows", "macOS", "Linux")
+
+	s.getenv = getenvFromMap(map[string]string{})
 
 	err := s.Serve([]string{"cleanup"})
 
@@ -666,10 +633,6 @@ func TestServeDefaultValueAppliedWhenNothingProvided(t *testing.T) {
 
 func TestServeDefaultValueNotAppliedWhenUserProvided(t *testing.T) {
 
-	os.Unsetenv("MYAPP_CLEANUP_OS")
-
-	os.Unsetenv("MYAPP_OS")
-
 	var calls []string
 
 	s := NewServer("myapp")
@@ -681,6 +644,8 @@ func TestServeDefaultValueNotAppliedWhenUserProvided(t *testing.T) {
 
 	c.Param("os", OptFirstValDefault, "Windows", "macOS", "Linux")
 
+	s.getenv = getenvFromMap(map[string]string{})
+
 	err := s.Serve([]string{"cleanup", "--os", "macOS"})
 
 	testo.Error(t, err, false)
@@ -689,10 +654,6 @@ func TestServeDefaultValueNotAppliedWhenUserProvided(t *testing.T) {
 }
 
 func TestServeDefaultValueNotAppliedWhenEnvProvided(t *testing.T) {
-
-	os.Setenv("MYAPP_CLEANUP_OS", "Linux")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_OS")
 
 	var calls []string
 
@@ -704,6 +665,8 @@ func TestServeDefaultValueNotAppliedWhenEnvProvided(t *testing.T) {
 	})
 
 	c.Param("os", OptFirstValDefault|OptEnv, "Windows", "macOS", "Linux")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "Linux"})
 
 	err := s.Serve([]string{"cleanup"})
 
@@ -759,10 +722,6 @@ func TestServeRequiredArgumentMissing(t *testing.T) {
 
 func TestServeRequiredArgumentFilledByEnv(t *testing.T) {
 
-	os.Setenv("MYAPP_CLEANUP_ID", "1")
-
-	defer os.Unsetenv("MYAPP_CLEANUP_ID")
-
 	var calls []string
 
 	s := NewServer("myapp")
@@ -773,6 +732,8 @@ func TestServeRequiredArgumentFilledByEnv(t *testing.T) {
 	})
 
 	c.Param("id", OptRequired|OptEnv)
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_ID": "1"})
 
 	err := s.Serve([]string{"cleanup"})
 
@@ -824,13 +785,16 @@ func TestPrintCommandHelpCallsOutNoArguments(t *testing.T) {
 
 	c := s.Cmd("backup", nil)
 
-	out := captureStdout(t, func() { s.printCommandHelp(c) })
+	var out strings.Builder
+	err := s.printCommandHelp(c, &out)
 
-	testo.EqualValues(t, strings.Contains(out, "Command has no arguments."), true)
+	testo.Error(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out, "Usage: myapp backup"), true)
+	testo.EqualValues(t, strings.Contains(out.String(), "Command has no arguments."), true)
 
-	testo.EqualValues(t, strings.Contains(out, "[-arguments"), false)
+	testo.EqualValues(t, strings.Contains(out.String(), "Usage: myapp backup"), true)
+
+	testo.EqualValues(t, strings.Contains(out.String(), "[-arguments"), false)
 }
 
 func TestPrintCommandHelpWithArgumentsDoesNotCallOutNoArguments(t *testing.T) {
@@ -841,13 +805,16 @@ func TestPrintCommandHelpWithArgumentsDoesNotCallOutNoArguments(t *testing.T) {
 
 	c.Param("id", OptMultiple)
 
-	out := captureStdout(t, func() { s.printCommandHelp(c) })
+	var out strings.Builder
+	err := s.printCommandHelp(c, &out)
 
-	testo.EqualValues(t, strings.Contains(out, "Command has no arguments."), false)
+	testo.Error(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out, "Arguments:"), true)
+	testo.EqualValues(t, strings.Contains(out.String(), "Command has no arguments."), false)
 
-	testo.EqualValues(t, strings.Contains(out, "[-arguments"), true)
+	testo.EqualValues(t, strings.Contains(out.String(), "Arguments:"), true)
+
+	testo.EqualValues(t, strings.Contains(out.String(), "[-arguments"), true)
 }
 
 func TestPrintCommandHelpPrintsBracketedOptionsAndDefaultMarker(t *testing.T) {
@@ -860,11 +827,14 @@ func TestPrintCommandHelpPrintsBracketedOptionsAndDefaultMarker(t *testing.T) {
 
 	c.Param("layout", OptEnv|OptFirstValDefault, "flat", "sharded")
 
-	out := captureStdout(t, func() { s.printCommandHelp(c) })
+	var out strings.Builder
+	err := s.printCommandHelp(c, &out)
 
-	testo.EqualValues(t, strings.Contains(out, "lang-code (supports multiple values, env), values: en, ru"), true)
+	testo.Error(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out, "layout (env), values: flat (default), sharded"), true)
+	testo.EqualValues(t, strings.Contains(out.String(), "lang-code (supports multiple values, env), values: en, ru"), true)
+
+	testo.EqualValues(t, strings.Contains(out.String(), "layout (env), values: flat (default), sharded"), true)
 }
 
 func TestPrintCommandHelpPrintsDescription(t *testing.T) {
@@ -873,9 +843,12 @@ func TestPrintCommandHelpPrintsDescription(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil, "Deletes temp files and stale backups.")
 
-	out := captureStdout(t, func() { s.printCommandHelp(c) })
+	var out strings.Builder
+	err := s.printCommandHelp(c, &out)
 
-	testo.EqualValues(t, strings.Contains(out, "Deletes temp files and stale backups."), true)
+	testo.Error(t, err, false)
+
+	testo.EqualValues(t, strings.Contains(out.String(), "Deletes temp files and stale backups."), true)
 }
 
 func TestPrintCommandHelpPrintsMultipleDescriptionLines(t *testing.T) {
@@ -884,11 +857,14 @@ func TestPrintCommandHelpPrintsMultipleDescriptionLines(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil, "First line.", "Second line.")
 
-	out := captureStdout(t, func() { s.printCommandHelp(c) })
+	var out strings.Builder
+	err := s.printCommandHelp(c, &out)
 
-	testo.EqualValues(t, strings.Contains(out, "First line."), true)
+	testo.Error(t, err, false)
 
-	testo.EqualValues(t, strings.Contains(out, "Second line."), true)
+	testo.EqualValues(t, strings.Contains(out.String(), "First line."), true)
+
+	testo.EqualValues(t, strings.Contains(out.String(), "Second line."), true)
 }
 
 func TestPrintCommandHelpDescriptionAppearsAfterUsageBeforeArguments(t *testing.T) {
@@ -899,13 +875,16 @@ func TestPrintCommandHelpDescriptionAppearsAfterUsageBeforeArguments(t *testing.
 
 	c.Param("id", OptMultiple)
 
-	out := captureStdout(t, func() { s.printCommandHelp(c) })
+	var out strings.Builder
+	err := s.printCommandHelp(c, &out)
 
-	usageIdx := strings.Index(out, "Usage:")
+	testo.Error(t, err, false)
 
-	descIdx := strings.Index(out, "Deletes temp files.")
+	usageIdx := strings.Index(out.String(), "Usage:")
 
-	argsIdx := strings.Index(out, "Arguments:")
+	descIdx := strings.Index(out.String(), "Deletes temp files.")
+
+	argsIdx := strings.Index(out.String(), "Arguments:")
 
 	testo.EqualValues(t, usageIdx >= 0 && descIdx > usageIdx && argsIdx > descIdx, true)
 }
@@ -916,9 +895,41 @@ func TestPrintCommandHelpPrintsDefaultCommandDescription(t *testing.T) {
 
 	c := s.DefaultCmd("cleanup", nil, "The default command.")
 
-	out := captureStdout(t, func() { s.printCommandHelp(c) })
+	var out strings.Builder
+	err := s.printCommandHelp(c, &out)
 
-	testo.EqualValues(t, strings.Contains(out, "The default command."), true)
+	testo.Error(t, err, false)
+
+	testo.EqualValues(t, strings.Contains(out.String(), "The default command."), true)
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write(p []byte) (int, error) {
+
+	return 0, errors.New("write failed")
+}
+
+func TestPrintAppHelpReturnsErrorOnWriteFailure(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", nil)
+
+	err := s.printAppHelp(failingWriter{})
+
+	testo.Error(t, err, true)
+}
+
+func TestPrintCommandHelpReturnsErrorOnWriteFailure(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	err := s.printCommandHelp(c, failingWriter{})
+
+	testo.Error(t, err, true)
 }
 
 func TestSuggestCommandFindsCloseCommand(t *testing.T) {
@@ -947,7 +958,35 @@ func TestServePrintsDidYouMeanForUnknownCommand(t *testing.T) {
 
 	s.Cmd("cleanup", func(u *url.URL) error { return nil })
 
-	out := captureStdout(t, func() { s.Serve([]string{"cleans"}) })
+	var out strings.Builder
+	s.errOut = &out
+	s.Serve([]string{"cleans"})
 
-	testo.EqualValues(t, strings.Contains(out, "Did you mean \"cleanup\"?"), true)
+	testo.EqualValues(t, strings.Contains(out.String(), "Did you mean \"cleanup\"?"), true)
+}
+
+func TestServePrintsAppHelpToStderrOnUsageError(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", func(u *url.URL) error { return nil })
+
+	var out strings.Builder
+	s.errOut = &out
+	s.Serve([]string{"xyz"})
+
+	testo.EqualValues(t, strings.Contains(out.String(), "Usage: myapp"), true)
+}
+
+func TestServePrintsAppHelpToStderrOnMissingArgs(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", func(u *url.URL) error { return nil })
+
+	var out strings.Builder
+	s.errOut = &out
+	s.Serve([]string{})
+
+	testo.EqualValues(t, strings.Contains(out.String(), "Usage: myapp"), true)
 }
