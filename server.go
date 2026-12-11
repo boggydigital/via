@@ -29,7 +29,7 @@ func NewServer(appName string, names ...BuiltinCommand) *Server {
 			s.errs = append(s.errs, err)
 		}
 	}
-	slog.Info("via: server created", "app", s.appName)
+	slog.Debug("via: server created", "app", s.appName)
 	return s
 }
 
@@ -283,7 +283,7 @@ func (s *Server) Serve(args []string) error {
 	}
 	u := req.Url()
 	slog.Debug("via: url built", "url", u.String())
-	slog.Info("via: executing", "command", command.name)
+	slog.Debug("via: executing", "command", command.name)
 	if err := command.handler(u); err != nil {
 		slog.Error("via: handler failed", "command", command.name, "err", err)
 		return err

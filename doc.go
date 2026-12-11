@@ -2,9 +2,9 @@
 // request (command, arguments), validates it, and builds a cli:// URL
 // that the application's handler receives.
 //
-// Logging: via logs at standard slog levels — Info for lifecycle events,
-// Debug for per-operation detail, Warn for usage-level problems, and Error
-// for failures — through the default slog logger. via never configures or
+// Logging: via logs at standard slog levels — Debug for lifecycle and
+// per-operation detail, Warn for usage-level problems, and Error for
+// failures — through the default slog logger. via never configures or
 // enables logging: the application owns that decision. To enable debug
 // output, the application sets the default logger however it wants and
 // enables it with its own env var, e.g.:
