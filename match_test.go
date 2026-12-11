@@ -50,3 +50,20 @@ func TestUniquePrefixExactMatchCaseInsensitive(t *testing.T) {
 	testo.Error(t, err, false)
 	testo.EqualValues(t, name, "Windows")
 }
+
+func TestSuggestionThresholdScalesByLength(t *testing.T) {
+	testo.EqualValues(t, suggestionThreshold("ls"), 1)
+	testo.EqualValues(t, suggestionThreshold("abc"), 1)
+	testo.EqualValues(t, suggestionThreshold("abcd"), 2)
+	testo.EqualValues(t, suggestionThreshold("cleans"), 2)
+	testo.EqualValues(t, suggestionThreshold("cleanup"), 3)
+}
+
+func TestLevenshteinDistanceWorksOnRunes(t *testing.T) {
+	testo.EqualValues(t, levenshteinDistance("héllo", "hello"), 1)
+	testo.EqualValues(t, levenshteinDistance("café", "café"), 0)
+}
+
+func TestMatchSuggestionRejectsShortTokenMismatch(t *testing.T) {
+	testo.EqualValues(t, matchSuggestion("ls", []string{"rm", "up", "cd"}), "")
+}

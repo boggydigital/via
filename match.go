@@ -5,8 +5,19 @@ import (
 	"strings"
 )
 
-// maxSuggestDistance is the maximum edit distance for a suggestion.
-const maxSuggestDistance = 3
+// suggestionThreshold returns the max edit distance for a suggestion, scaled by
+// token length: short tokens require an exact match or near miss, longer tokens
+// tolerate more mistakes.
+func suggestionThreshold(token string) int {
+	n := len([]rune(token))
+	if n <= 3 {
+		return 1
+	}
+	if n <= 6 {
+		return 2
+	}
+	return 3
+}
 
 // uniquePrefix finds the unique item whose name matches prefix.
 // Exact match wins; then unique prefix match. Case-insensitive.
@@ -40,10 +51,11 @@ func uniquePrefix(items []string, prefix, kind string) (string, error) {
 // Returns "" when no candidate is within the threshold.
 func matchSuggestion(token string, candidates []string) string {
 	token = strings.ToLower(token)
+	threshold := suggestionThreshold(token)
 	best := ""
-	bestDistance := maxSuggestDistance + 1
+	bestDistance := threshold + 1
 	for _, candidate := range candidates {
-		if distance := levenshteinDistance(token, strings.ToLower(candidate)); distance <= maxSuggestDistance && distance < bestDistance {
+		if distance := levenshteinDistance(token, strings.ToLower(candidate)); distance <= threshold && distance < bestDistance {
 			best = candidate
 			bestDistance = distance
 		}
@@ -53,21 +65,23 @@ func matchSuggestion(token string, candidates []string) string {
 
 // levenshteinDistance returns the Levenshtein distance between two strings.
 func levenshteinDistance(a, b string) int {
-	prev := make([]int, len(b)+1)
+	aRunes := []rune(a)
+	bRunes := []rune(b)
+	prev := make([]int, len(bRunes)+1)
+	cur := make([]int, len(bRunes)+1)
 	for j := range prev {
 		prev[j] = j
 	}
-	for i := 1; i <= len(a); i++ {
-		cur := make([]int, len(b)+1)
+	for i := 1; i <= len(aRunes); i++ {
 		cur[0] = i
-		for j := 1; j <= len(b); j++ {
+		for j := 1; j <= len(bRunes); j++ {
 			cost := 1
-			if a[i-1] == b[j-1] {
+			if aRunes[i-1] == bRunes[j-1] {
 				cost = 0
 			}
 			cur[j] = min(cur[j-1]+1, prev[j]+1, prev[j-1]+cost)
 		}
-		prev = cur
+		prev, cur = cur, prev
 	}
-	return prev[len(b)]
+	return prev[len(bRunes)]
 }
