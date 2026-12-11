@@ -185,6 +185,22 @@ func TestParseDashedTokenForDefaultArgumentIsError(t *testing.T) {
 	testo.Error(t, err, true)
 }
 
+func TestParseBareDashTokenIsError(t *testing.T) {
+	s := NewServer("myapp")
+	c := s.Cmd("cleanup", nil)
+	c.Param("id", 0)
+	_, err := newParser(s).parse([]string{"cleanup", "-"})
+	testo.Error(t, err, true)
+}
+
+func TestParseBareDoubleDashTokenIsError(t *testing.T) {
+	s := NewServer("myapp")
+	c := s.Cmd("cleanup", nil)
+	c.Param("id", 0)
+	_, err := newParser(s).parse([]string{"cleanup", "--"})
+	testo.Error(t, err, true)
+}
+
 func TestParseIntValueAccepted(t *testing.T) {
 	s := NewServer("myapp")
 	c := s.Cmd("cleanup", nil)

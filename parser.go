@@ -118,7 +118,11 @@ func (p *parser) parseCommand(token string) (bool, error) {
 // dash-prefixed values (fixed set or OptDashVal); otherwise it is an error.
 func (p *parser) step(token string) error {
 	if strings.HasPrefix(token, "-") {
-		parameter, err := p.server.matchParameter(p.command, strings.TrimLeft(token, "-"))
+		name := strings.TrimLeft(token, "-")
+		if strings.TrimSpace(name) == "" {
+			return ErrTokenUnknown(token)
+		}
+		parameter, err := p.server.matchParameter(p.command, name)
 		if err != nil {
 			return err
 		}
