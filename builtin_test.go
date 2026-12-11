@@ -1,0 +1,89 @@
+package via
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/boggydigital/testo"
+)
+
+func TestBuiltinAddsHelp(t *testing.T) {
+	s := NewServer("myapp", BuiltinHelp)
+	s.verify()
+	testo.EqualValues(t, s.commandByVerb("help").name, "help")
+}
+
+func TestBuiltinRejectsDuplicateVerb(t *testing.T) {
+	s := NewServer("myapp", BuiltinHelp)
+	s.Cmd("help", nil)
+	err := s.verify()
+	testo.Error(t, err, true)
+}
+
+func TestBuiltinRejectsUnknownName(t *testing.T) {
+	s := NewServer("myapp", BuiltinCommand(99))
+	err := s.verify()
+	testo.Error(t, err, true)
+}
+
+func TestHelpCommandPrintsUsageAndCommands(t *testing.T) {
+	s := NewServer("myapp", BuiltinHelp)
+	s.Cmd("backup", nil)
+	s.Cmd("cleanup", nil)
+	err := s.Serve([]string{"help"})
+	testo.Error(t, err, false)
+}
+
+func TestHelpCommandPrintsCommandHelp(t *testing.T) {
+	s := NewServer("myapp", BuiltinHelp)
+	c := s.Cmd("cleanup", nil)
+	c.Param("id", OptDefaultArg|OptMultiple)
+	err := s.Serve([]string{"help", "cleanup"})
+	testo.Error(t, err, false)
+}
+
+func TestBuiltinAddsVersion(t *testing.T) {
+	s := NewServer("myapp", BuiltinVersion)
+	s.verify()
+	testo.EqualValues(t, s.commandByVerb("version").name, "version")
+}
+
+func TestVersionCommandPrintsAppNameAndVersion(t *testing.T) {
+	old := Version
+	Version = "v1.4.2"
+	defer func() { Version = old }()
+	s := NewServer("myapp", BuiltinVersion)
+	out := captureStdout(t, func() { s.Serve([]string{"version"}) })
+	testo.EqualValues(t, strings.Contains(out, "myapp"), true)
+	testo.EqualValues(t, strings.Contains(out, "v1.4.2"), true)
+}
+
+func TestVersionCommandPrintsWithoutVersion(t *testing.T) {
+	old := Version
+	Version = ""
+	defer func() { Version = old }()
+	s := NewServer("myapp", BuiltinVersion)
+	out := captureStdout(t, func() { s.Serve([]string{"version"}) })
+	testo.EqualValues(t, strings.Contains(out, "myapp"), true)
+}
+
+func TestHelpCommandListsBuiltins(t *testing.T) {
+	s := NewServer("myapp", BuiltinHelp, BuiltinVersion)
+	out := captureStdout(t, func() { s.Serve([]string{"help", "version"}) })
+	testo.EqualValues(t, strings.Contains(out, "version"), true)
+}
+
+func TestHelpCommandHasDescription(t *testing.T) {
+	s := NewServer("myapp", BuiltinHelp)
+	s.verify()
+	desc := strings.Join(s.descriptions["help"], "\n")
+	testo.EqualValues(t, strings.Contains(desc, helpDescription), true)
+}
+
+func TestHelpCommandRejectsUnknownCommand(t *testing.T) {
+	s := NewServer("myapp", BuiltinHelp)
+	s.Cmd("cleanup", nil)
+	err := s.Serve([]string{"help", "unknown-command"})
+	testo.Error(t, err, true)
+	testo.EqualValues(t, strings.Contains(err.Error(), "unknown command"), true)
+}
