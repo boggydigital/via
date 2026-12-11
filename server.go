@@ -343,8 +343,8 @@ func (s *Server) verify() error {
 }
 
 // Serve parses args, builds the URL, and calls the command handler.
-// Usage errors (no command specified, unknown command) print the app help
-// before returning the error.
+// Usage errors print the app help before returning the error.
+// Exit code 1 on any error.
 func (s *Server) Serve(args []string) error {
 
 	if err := s.verify(); err != nil {
@@ -357,6 +357,7 @@ func (s *Server) Serve(args []string) error {
 	if err != nil {
 		if errors.Is(err, ErrArgsMissing) || errors.Is(err, ErrCommandUnknown) {
 			slog.Warn("via: usage", "err", err)
+
 			for _, arg := range args {
 				token := strings.TrimSpace(arg)
 				if token == "" {
@@ -367,10 +368,12 @@ func (s *Server) Serve(args []string) error {
 				}
 				break
 			}
+
 			s.printAppHelp()
 		} else {
 			slog.Error("via: parse failed", "err", err)
 		}
+
 		return err
 	}
 
