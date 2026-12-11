@@ -266,6 +266,14 @@ func TestValidateFirstValueIsDefaultWithValuesIsValid(t *testing.T) {
 	testo.EqualValues(t, len(s.validate()), 0)
 }
 
+func TestValidateRequiredFirstValueIsDefaultIsError(t *testing.T) {
+	s := NewServer("myapp")
+	c := s.Cmd("cleanup", nil)
+	c.Param("os", OptRequired|OptFirstValDefault, "Windows", "macOS")
+	errs := s.validate()
+	testo.EqualValues(t, len(errs), 1)
+}
+
 func TestValidateDefaultArgumentWithValuesIsValid(t *testing.T) {
 	s := NewServer("myapp")
 	c := s.Cmd("cleanup", nil)

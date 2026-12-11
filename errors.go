@@ -90,6 +90,12 @@ func ErrFirstValIsDefaultRequiresVals(command, name string) error {
 	return errors.New("via: " + command + ": parameter " + strconv.Quote(name) + " has first-val-is-default but no vals")
 }
 
+// ErrFirstValIsDefaultCannotBeRequired reports a parameter that is both
+// required and first-val-is-default.
+func ErrFirstValIsDefaultCannotBeRequired(command, name string) error {
+	return errors.New("via: " + command + ": parameter " + strconv.Quote(name) + " cannot be both required and first-val-is-default")
+}
+
 // ErrTokenUnknown reports an unknown token.
 func ErrTokenUnknown(token string) error {
 	return errors.New("via: unknown token: " + strconv.Quote(token))
