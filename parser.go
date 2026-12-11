@@ -20,12 +20,15 @@ type request struct {
 // Multiple values are comma-joined.
 // Query keys are sorted for deterministic output.
 func (r *request) Url() *url.URL {
+
 	u := &url.URL{
 		Scheme: "cli",
 		Host:   "via",
 		Path:   r.command,
 	}
+
 	q := u.Query()
+
 	for name, values := range r.arguments {
 		val := "true"
 		if len(values) > 0 {
@@ -33,7 +36,9 @@ func (r *request) Url() *url.URL {
 		}
 		q.Set(name, val)
 	}
+
 	u.RawQuery = q.Encode()
+
 	return u
 }
 
@@ -45,7 +50,12 @@ type parser struct {
 }
 
 func newParser(server *Server) *parser {
-	return &parser{server: server, request: &request{arguments: make(map[string][]string)}}
+	return &parser{
+		server: server,
+		request: &request{
+			arguments: make(map[string][]string),
+		},
+	}
 }
 
 // parse parses raw args into a request.
@@ -53,36 +63,46 @@ func newParser(server *Server) *parser {
 // the user didn't provide, FirstValueIsDefault fills last, and validation
 // runs last so it sees the final request.
 func (p *parser) parse(args []string) (*request, error) {
+
 	tokens := make([]string, 0, len(args))
+
 	for _, arg := range args {
 		if strings.TrimSpace(arg) == "" {
 			continue
 		}
 		tokens = append(tokens, arg)
 	}
+
 	if len(tokens) == 0 {
 		return nil, ErrArgsMissing
 	}
+
 	consumed, err := p.parseCommand(tokens[0])
 	if err != nil {
 		return nil, err
 	}
+
 	start := 0
 	if consumed {
 		start = 1
 	}
+
 	for _, token := range tokens[start:] {
 		if err := p.step(token); err != nil {
 			return nil, err
 		}
 	}
+
 	if err := readEnvArgs(p.server, p.request); err != nil {
 		return nil, err
 	}
+
 	p.fillDefaults()
+
 	if err := p.validate(); err != nil {
 		return nil, err
 	}
+
 	return p.request, nil
 }
 
@@ -91,23 +111,30 @@ func (p *parser) parse(args []string) (*request, error) {
 // (false, nil) if the default command was used,
 // or (false, error) if the token is unknown.
 func (p *parser) parseCommand(token string) (bool, error) {
+
 	var command *Command
 	var consumed bool
+
 	command, err := p.server.matchCommand(token)
 	if err != nil {
 		return false, err
 	}
-	if command != nil {
-		consumed = true
-	} else {
+
+	switch command {
+	case nil:
 		command = p.server.defaultCommand()
 		if command == nil {
 			return false, ErrCommandUnknown
 		}
+	default:
+		consumed = true
 	}
+
 	p.command = command
 	p.request.command = command.name
+
 	slog.Debug("via: command", "verb", command.name, "default", !consumed)
+
 	return consumed, nil
 }
 
@@ -117,15 +144,19 @@ func (p *parser) parseCommand(token string) (bool, error) {
 // parameter is consumed as a value only when the active parameter accepts
 // dash-prefixed values (fixed set or OptDashVal); otherwise it is an error.
 func (p *parser) step(token string) error {
+
 	if strings.HasPrefix(token, "-") {
+
 		name := strings.TrimLeft(token, "-")
 		if strings.TrimSpace(name) == "" {
 			return ErrTokenUnknown(token)
 		}
+
 		parameter, err := p.server.matchParameter(p.command, name)
 		if err != nil {
 			return err
 		}
+
 		if parameter != nil {
 			p.active = parameter
 			if parameter.isFlag() {
@@ -139,31 +170,38 @@ func (p *parser) step(token string) error {
 		if err != nil {
 			return err
 		}
+
 		if len(active.values) == 0 && !active.allowsDashedValues() {
 			return ErrTokenUnknown(token)
 		}
+
 		return p.consumeValue(active, token)
 	}
+
 	// value path
 	active, err := p.activeParameter(token)
 	if err != nil {
 		return err
 	}
+
 	return p.consumeValue(active, token)
 }
 
 // activeParameter returns the active parameter, or the default argument when
 // no parameter is active. Returns ErrTokenUnknown when there is neither.
 func (p *parser) activeParameter(token string) (*parameter, error) {
+
 	if p.active != nil {
 		return p.active, nil
 	}
+
 	for _, param := range p.command.parameters {
 		if param.isDefaultArgument() {
 			p.active = param
 			return param, nil
 		}
 	}
+
 	return nil, ErrTokenUnknown(token)
 }
 
@@ -171,33 +209,43 @@ func (p *parser) activeParameter(token string) (*parameter, error) {
 // Fixed-value parameters are validated against their values and the raw
 // token is replaced with the canonical value.
 func (p *parser) consumeValue(active *parameter, raw string) error {
+
 	if active.isFlag() {
 		return ErrFlagTakesNoVal(active.name)
 	}
+
 	if len(active.values) > 0 {
 		name, err := uniquePrefix(active.values, raw, "value")
 		if err != nil {
 			return err
 		}
+
 		if name == "" {
 			return ErrValInvalid(raw, active.name)
 		}
+
 		raw = name
 	}
+
 	if err := active.validateIntConstraint(raw); err != nil {
 		return ErrValInvalid(raw, active.name)
 	}
+
 	p.request.arguments[active.name] = append(p.request.arguments[active.name], raw)
+
 	return nil
 }
 
 // fillDefaults applies the first value as the default for parameters
 // that have no values (user provided nothing and env didn't provide).
 func (p *parser) fillDefaults() {
+
 	for _, param := range p.command.parameters {
+
 		if len(p.request.arguments[param.name]) > 0 {
 			continue
 		}
+
 		if defaultValue, ok := param.defaultValue(); ok {
 			p.request.arguments[param.name] = append(p.request.arguments[param.name], defaultValue)
 			slog.Debug("via: default applied", "param", param.name, "value", defaultValue)
@@ -207,6 +255,7 @@ func (p *parser) fillDefaults() {
 
 // validate checks required arguments, multiple values, and exclusivity.
 func (p *parser) validate() error {
+
 	for _, param := range p.command.parameters {
 		if !param.isRequired() {
 			continue
@@ -221,23 +270,29 @@ func (p *parser) validate() error {
 			}
 		}
 	}
+
 	for _, param := range p.command.parameters {
 		if !param.allowsMultipleValues() && len(p.request.arguments[param.name]) > 1 {
 			return ErrParameterSingleVal(param.name)
 		}
 	}
+
 	var exclusive []*parameter
+
 	for _, param := range p.command.parameters {
 		if param.isExclusive() {
 			exclusive = append(exclusive, param)
 		}
 	}
+
 	var present []*parameter
+
 	for _, param := range exclusive {
 		if _, ok := p.request.arguments[param.name]; ok {
 			present = append(present, param)
 		}
 	}
+
 	if len(present) > 1 {
 		names := make([]string, 0, len(present))
 		for _, param := range present {
@@ -245,5 +300,6 @@ func (p *parser) validate() error {
 		}
 		return ErrArgsExclusive(names...)
 	}
+
 	return nil
 }

@@ -17,26 +17,33 @@ var Version = ""
 // versionLine returns the line printed by the version command:
 // the app name, the injected version, and the build's vcs revision.
 func versionLine(appName string) string {
+
 	line := appName
+
 	if Version != "" {
 		line += " " + Version
 	}
+
 	if rev := vcsRevision(); rev != "" {
 		line += " (" + rev + ")"
 	}
+
 	return line
 }
 
 // vcsRevision returns the build's vcs revision, or "" when unavailable.
 func vcsRevision() string {
+
 	info, ok := debug.ReadBuildInfo()
 	if !ok {
 		return ""
 	}
+
 	for _, s := range info.Settings {
 		if s.Key == "vcs.revision" {
 			return s.Value
 		}
 	}
+
 	return ""
 }

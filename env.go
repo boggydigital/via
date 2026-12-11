@@ -84,6 +84,9 @@ func readEnvArgs(server *Server, req *request) error {
 		if param.allowsMultipleValues() && strings.Contains(envVal, ",") {
 			values = strings.Split(envVal, ",")
 		} else {
+			if strings.Contains(envVal, ",") {
+				return ErrEnvValInvalid(envVal, param.name, envKey)
+			}
 			values = []string{envVal}
 		}
 

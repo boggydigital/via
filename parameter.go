@@ -56,6 +56,11 @@ func (p *parameter) setValues(values ...string) *parameter {
 		} else if seen[v] {
 			p.errs = append(p.errs, ErrValDuplicate(v))
 			invalid = true
+		} else if p.hasOption(OptInt) {
+			if err := p.validateIntConstraint(v); err != nil {
+				p.errs = append(p.errs, ErrValInvalid(v, p.name))
+				invalid = true
+			}
 		}
 		seen[v] = true
 	}
