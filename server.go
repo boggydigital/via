@@ -495,7 +495,7 @@ func (s *Server) printCommandHelp(command *Command, w io.Writer) error {
 
 	for _, p := range command.parameters {
 
-		markers := make([]string, 0, 6)
+		markers := make([]string, 0, 8)
 
 		if p.isFlag() {
 			markers = append(markers, "flag")
@@ -507,6 +507,14 @@ func (s *Server) printCommandHelp(command *Command, w io.Writer) error {
 
 		if p.supportsEnvValues() {
 			markers = append(markers, "env "+argEnv(s.appName, command.name, p.name))
+		}
+
+		if p.hasOption(OptInt) {
+			markers = append(markers, "numbers-only")
+		}
+
+		if p.allowsDashedValues() {
+			markers = append(markers, "allows -values")
 		}
 
 		if p.isRequired() {

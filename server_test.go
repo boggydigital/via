@@ -837,6 +837,38 @@ func TestPrintCommandHelpPrintsBracketedOptionsAndDefaultMarker(t *testing.T) {
 	testo.EqualValues(t, strings.Contains(out.String(), "layout (env MYAPP_CLEANUP_LAYOUT), values: flat (default), sharded"), true)
 }
 
+func TestPrintCommandHelpPrintsIntMarker(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("id", OptInt)
+
+	var out strings.Builder
+	err := s.printCommandHelp(c, &out)
+
+	testo.Error(t, err, false)
+
+	testo.EqualValues(t, strings.Contains(out.String(), "id (numbers-only)"), true)
+}
+
+func TestPrintCommandHelpPrintsDashValuesMarker(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("id", OptDashVal)
+
+	var out strings.Builder
+	err := s.printCommandHelp(c, &out)
+
+	testo.Error(t, err, false)
+
+	testo.EqualValues(t, strings.Contains(out.String(), "id (allows -values)"), true)
+}
+
 func TestPrintCommandHelpPrintsDescription(t *testing.T) {
 
 	s := NewServer("myapp")
