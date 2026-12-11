@@ -73,6 +73,26 @@ func TestCmdRejectsDuplicateVerb(t *testing.T) {
 	testo.Error(t, err, true)
 }
 
+func TestCmdDoesNotAppendEmptyVerb(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("", nil)
+
+	testo.EqualValues(t, len(s.commands), 0)
+}
+
+func TestCmdDoesNotAppendDuplicateVerb(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", nil)
+
+	s.Cmd("cleanup", nil)
+
+	testo.EqualValues(t, len(s.commands), 1)
+}
+
 func TestCmdStripsVerb(t *testing.T) {
 
 	s := NewServer("myapp")

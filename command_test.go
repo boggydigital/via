@@ -56,6 +56,26 @@ func TestParamRejectsDuplicateName(t *testing.T) {
 	testo.EqualValues(t, c.errs[0].Error(), `via: duplicate parameter name: "id"`)
 }
 
+func TestParamDoesNotAppendEmptyName(t *testing.T) {
+
+	c := &Command{name: "cleanup"}
+
+	c.Param("", 0)
+
+	testo.EqualValues(t, len(c.parameters), 0)
+}
+
+func TestParamDoesNotAppendDuplicateName(t *testing.T) {
+
+	c := &Command{name: "cleanup"}
+
+	c.Param("id", 0)
+
+	c.Param("id", 0)
+
+	testo.EqualValues(t, len(c.parameters), 1)
+}
+
 func TestParamStripsName(t *testing.T) {
 
 	c := &Command{name: "cleanup"}

@@ -38,12 +38,14 @@ func NewServer(appName string, names ...BuiltinCommand) *Server {
 	return s
 }
 
-// Cmd adds a command. Invalid verbs are recorded and surface from Serve().
+// Cmd adds a command. Invalid verbs are recorded and surface from Serve();
+// the command is not registered.
 func (s *Server) Cmd(verb string, handler Handler, descriptions ...string) *Command {
 	return s.addCommand(verb, handler, false, descriptions...)
 }
 
-// DefaultCmd adds a command as the default command. Invalid verbs are recorded and surface from Serve().
+// DefaultCmd adds a command as the default command. Invalid verbs are recorded
+// and surface from Serve(); the command is not registered.
 func (s *Server) DefaultCmd(verb string, handler Handler, descriptions ...string) *Command {
 	return s.addCommand(verb, handler, true, descriptions...)
 }
@@ -57,11 +59,12 @@ func (s *Server) addCommand(verb string, handler Handler, def bool, descriptions
 	switch verb {
 	case "":
 		s.errs = append(s.errs, ErrCommandVerbEmpty)
+		return command
 	default:
 		for _, c := range s.commands {
 			if c.name == verb {
 				s.errs = append(s.errs, ErrCommandVerbDuplicate(verb))
-				break
+				return command
 			}
 		}
 
