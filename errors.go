@@ -122,6 +122,11 @@ func ErrRequiredFlagMissing(name string) error {
 	return errors.New("via: required flag " + strconv.Quote(name) + " is missing")
 }
 
+// ErrValMissing reports a named parameter that received no value.
+func ErrValMissing(name string) error {
+	return errors.New("via: missing value for " + strconv.Quote(name))
+}
+
 // ErrRequiredArgMissing reports a required arg that is missing.
 func ErrRequiredArgMissing(name string) error {
 	return errors.New("via: required arg " + strconv.Quote(name) + " is missing")

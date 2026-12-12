@@ -47,6 +47,7 @@ type parser struct {
 	request *request
 	command *Command
 	active  *parameter
+	named   *parameter
 }
 
 func newParser(server *Server) *parser {
@@ -91,6 +92,10 @@ func (p *parser) parse(args []string) (*request, error) {
 		if err := p.step(token); err != nil {
 			return nil, err
 		}
+	}
+
+	if p.named != nil && len(p.request.arguments[p.named.name]) == 0 {
+		return nil, ErrValMissing(p.named.name)
 	}
 
 	if err := readEnvArgs(p.server, p.request); err != nil {
@@ -158,7 +163,16 @@ func (p *parser) step(token string) error {
 		}
 
 		if parameter != nil {
+			if p.named != nil && len(p.request.arguments[p.named.name]) == 0 {
+				return ErrValMissing(p.named.name)
+			}
+
 			p.active = parameter
+
+			if !parameter.isFlag() {
+				p.named = parameter
+			}
+
 			if parameter.isFlag() {
 				if _, ok := p.request.arguments[parameter.name]; !ok {
 					p.request.arguments[parameter.name] = []string{}
