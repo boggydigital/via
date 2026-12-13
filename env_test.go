@@ -442,3 +442,30 @@ func TestHyphenatedParameterEnvKeyIsShellSafe(t *testing.T) {
 
 	equalValues(t, argEnv("app", "cleanup", "lang-code"), "APP_CLEANUP_LANG_CODE")
 }
+
+func TestReadEnvArgsFlagOnWithArbitraryValue(t *testing.T) {
+
+	t.Parallel()
+
+	for _, value := range []string{"banana", "no"} {
+		s := NewServer("myapp")
+
+		s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_ALL": value})
+
+		c := s.Cmd("cleanup", nil)
+
+		c.Param("all", OptEnv|OptFlag)
+
+		request := &request{arguments: make(map[string][]string)}
+
+		request.command = "cleanup"
+
+		err := readEnvArgs(s, request)
+
+		hasError(t, err, false)
+
+		_, ok := request.arguments["all"]
+
+		equalValues(t, ok, true)
+	}
+}

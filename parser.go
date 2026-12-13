@@ -163,17 +163,18 @@ func (p *parser) step(token string) error {
 				return ErrValMissing(p.named.name)
 			}
 
-			p.active = parameter
-
-			if !parameter.isFlag() {
-				p.named = parameter
-			}
-
 			if parameter.isFlag() {
+				p.active = nil
+
 				if _, ok := p.request.arguments[parameter.name]; !ok {
 					p.request.arguments[parameter.name] = []string{}
 				}
+				return nil
 			}
+
+			p.active = parameter
+			p.named = parameter
+
 			return nil
 		}
 		active, err := p.activeParameter(token)

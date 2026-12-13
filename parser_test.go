@@ -175,17 +175,6 @@ func TestParseFlag(t *testing.T) {
 	deepEqual(t, request.arguments["all"], []string{})
 }
 
-func TestParseFlagWithValueIsError(t *testing.T) {
-
-	t.Parallel()
-
-	s := makeParserServer(t)
-
-	_, err := newParser(s).parse([]string{"cleanup", "--all", "1"})
-
-	hasError(t, err, true)
-}
-
 func TestParseFixedValuesExactMatch(t *testing.T) {
 
 	t.Parallel()
@@ -937,4 +926,34 @@ func FuzzParse(f *testing.F) {
 			}
 		}
 	})
+}
+
+func TestParseIntValuePreservesLeadingZeros(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("id", OptInt)
+
+	request, err := newParser(s).parse([]string{"cleanup", "--id", "007"})
+
+	hasError(t, err, false)
+
+	deepEqual(t, request.arguments["id"], []string{"007"})
+}
+
+func TestParseBareValueAfterFlagGoesToDefaultArgument(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	request, err := newParser(s).parse([]string{"cleanup", "-all", "5"})
+
+	hasError(t, err, false)
+
+	deepEqual(t, request.arguments["id"], []string{"5"})
 }

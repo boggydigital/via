@@ -446,13 +446,6 @@ func (s *Server) Serve(args []string) error {
 
 	command := s.commandByVerb(req.command)
 
-	if command == nil {
-		if err := s.printAppHelp(s.errOut); err != nil {
-			slog.Error("via: help output failed", "err", err)
-		}
-		return newViaError(ErrCommandUnknown)
-	}
-
 	u := req.Url()
 
 	slog.Debug("via: url built", "url", u.String())
