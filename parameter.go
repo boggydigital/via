@@ -1,6 +1,7 @@
 package via
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 )
@@ -73,6 +74,42 @@ func (p *parameter) setValues(values ...string) *parameter {
 }
 
 func (p *parameter) hasOption(opt Opt) bool { return p.opts&opt != 0 }
+
+// renderOpts renders an Opt bitmask as a pipe-separated list of option names.
+func renderOpts(opts Opt) string {
+	const defined = OptDefaultArg | OptMultiple | OptEnv | OptRequired | OptFlag | OptExclusive | OptFirstValDefault | OptDashVal | OptInt
+
+	var names []string
+
+	for _, pair := range []struct {
+		opt  Opt
+		name string
+	}{
+		{OptDefaultArg, "OptDefaultArg"},
+		{OptMultiple, "OptMultiple"},
+		{OptEnv, "OptEnv"},
+		{OptRequired, "OptRequired"},
+		{OptFlag, "OptFlag"},
+		{OptExclusive, "OptExclusive"},
+		{OptFirstValDefault, "OptFirstValDefault"},
+		{OptDashVal, "OptDashVal"},
+		{OptInt, "OptInt"},
+	} {
+		if opts&pair.opt != 0 {
+			names = append(names, pair.name)
+		}
+	}
+
+	if opts&OptUnknown != 0 {
+		names = append(names, "OptUnknown")
+	}
+
+	if opts&^defined != 0 {
+		names = append(names, fmt.Sprintf("undefined bits 0x%x", opts&^defined))
+	}
+
+	return strings.Join(names, "|")
+}
 
 func (p *parameter) isFlag() bool { return p.hasOption(OptFlag) }
 

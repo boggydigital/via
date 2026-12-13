@@ -55,6 +55,16 @@ func ErrParameterNameDuplicate(name string) error {
 	return errors.New("via: duplicate parameter name: " + strconv.Quote(name))
 }
 
+// ErrParameterNameInvalid reports an invalid parameter name.
+func ErrParameterNameInvalid(name string) error {
+	return fmt.Errorf("via: invalid parameter name %q — must not start with '-' and must not contain whitespace or '='", name)
+}
+
+// ErrParameterOptionsInvalid reports invalid options.
+func ErrParameterOptionsInvalid(name string, opts Opt) error {
+	return fmt.Errorf("via: invalid options for parameter %q: %s", name, renderOpts(opts))
+}
+
 // ErrParameterUnknown reports an unknown parameter.
 func ErrParameterUnknown(command, name string) error {
 	return fmt.Errorf("via: %s: description for unknown parameter %q", command, name)

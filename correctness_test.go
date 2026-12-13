@@ -125,13 +125,13 @@ func TestDescribeUnknownKeysAreReportedInSortedOrder(t *testing.T) {
 
 	msg := err.Error()
 
-	aIdx := strings.Index(msg, ""a"")
-	bIdx := strings.Index(msg, ""b"")
-	cIdx := strings.Index(msg, ""c"")
-	dIdx := strings.Index(msg, ""d"")
-	eIdx := strings.Index(msg, ""e"")
-	fIdx := strings.Index(msg, ""f"")
-	gIdx := strings.Index(msg, ""g"")
+	aIdx := strings.Index(msg, "\"a\"")
+	bIdx := strings.Index(msg, "\"b\"")
+	cIdx := strings.Index(msg, "\"c\"")
+	dIdx := strings.Index(msg, "\"d\"")
+	eIdx := strings.Index(msg, "\"e\"")
+	fIdx := strings.Index(msg, "\"f\"")
+	gIdx := strings.Index(msg, "\"g\"")
 
 	equalValues(t, aIdx >= 0 && aIdx < bIdx && bIdx < cIdx && cIdx < dIdx && dIdx < eIdx && eIdx < fIdx && fIdx < gIdx, true)
 }
@@ -154,71 +154,71 @@ func TestDescribeUnknownParameterErrorNamesTheCommand(t *testing.T) {
 }
 
 // Finding 7 — parameter names and options are barely validated.
-// func TestParamRejectsDashPrefixedName(t *testing.T) {
-//
-// 	s := NewServer("myapp")
-//
-// 	s.Cmd("cleanup", noopHandler).Param("-x", OptMultiple)
-//
-// 	err := s.verify()
-//
-// 	hasError(t, err, true)
-// }
-//
-// func TestParamRejectsNameWithWhitespace(t *testing.T) {
-//
-// 	s := NewServer("myapp")
-//
-// 	s.Cmd("cleanup", noopHandler).Param("a b", OptMultiple)
-//
-// 	err := s.verify()
-//
-// 	hasError(t, err, true)
-// }
-//
-// func TestParamRejectsNameWithEquals(t *testing.T) {
-//
-// 	s := NewServer("myapp")
-//
-// 	s.Cmd("cleanup", noopHandler).Param("k=v", OptMultiple)
-//
-// 	err := s.verify()
-//
-// 	hasError(t, err, true)
-// }
-//
-// func TestParamRejectsOptUnknown(t *testing.T) {
-//
-// 	s := NewServer("myapp")
-//
-// 	s.Cmd("cleanup", noopHandler).Param("x", OptUnknown)
-//
-// 	err := s.verify()
-//
-// 	hasError(t, err, true)
-// }
-//
-// func TestParamRejectsUndefinedOptionBits(t *testing.T) {
-//
-// 	s := NewServer("myapp")
-//
-// 	s.Cmd("cleanup", noopHandler).Param("x", 1<<40)
-//
-// 	err := s.verify()
-//
-// 	hasError(t, err, true)
-// }
-//
-// func TestParamRejectsNonsenseCombination(t *testing.T) {
-//
-// 	s := NewServer("myapp")
-//
-// 	s.Cmd("cleanup", noopHandler).Param("x", OptFlag|OptMultiple)
-//
-// 	err := s.verify()
-//
-// 	hasError(t, err, true)
-// }
+func TestParamRejectsDashPrefixedName(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", noopHandler).Param("-x", OptMultiple)
+
+	err := s.verify()
+
+	hasError(t, err, true)
+}
+
+func TestParamRejectsNameWithWhitespace(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", noopHandler).Param("a b", OptMultiple)
+
+	err := s.verify()
+
+	hasError(t, err, true)
+}
+
+func TestParamRejectsNameWithEquals(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", noopHandler).Param("k=v", OptMultiple)
+
+	err := s.verify()
+
+	hasError(t, err, true)
+}
+
+func TestParamRejectsOptUnknown(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", noopHandler).Param("x", OptUnknown)
+
+	err := s.verify()
+
+	hasError(t, err, true)
+}
+
+func TestParamRejectsUndefinedOptionBits(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", noopHandler).Param("x", 1<<40)
+
+	err := s.verify()
+
+	hasError(t, err, true)
+}
+
+func TestParamRejectsNonsenseCombination(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", noopHandler).Param("x", OptFlag|OptMultiple)
+
+	err := s.verify()
+
+	hasError(t, err, true)
+}
 
 // Finding 8 — errors are logged at Error level and also returned.
 // func TestServeDoesNotLogReturnedErrors(t *testing.T) {
