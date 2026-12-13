@@ -1,7 +1,9 @@
 package via
 
 import (
+	"bytes"
 	"errors"
+	"log/slog"
 	"net/url"
 	"strings"
 	"testing"
@@ -1114,4 +1116,133 @@ func TestServePrintsAppHelpToStderrOnMissingArgs(t *testing.T) {
 	s.Serve([]string{})
 
 	equalValues(t, strings.Contains(out.String(), "Usage: myapp"), true)
+}
+
+func TestAliasShadowedByLaterVerbIsError(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("a", noopHandler)
+
+	s.Alias("a", "foo")
+
+	s.Cmd("foo", noopHandler)
+
+	err := s.verify()
+
+	if err == nil {
+		t.Fatal("expected an error, got nil")
+	}
+
+	equalValues(t, strings.Contains(err.Error(), "foo"), true)
+}
+
+func TestPrefixMatchingWithAliasOfSameCommandDoesNotError(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("remove", noopHandler)
+
+	s.Alias("remove", "rm")
+
+	command, err := s.matchCommand("r")
+
+	if err != nil {
+		t.Fatal("expected no error, got", err)
+	}
+
+	equalValues(t, command.name, "remove")
+}
+
+func TestDescribeBeforeParamDoesNotError(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", noopHandler)
+
+	c.Describe("", map[string]string{"x": "the x"})
+
+	c.Param("x", OptMultiple)
+
+	err := s.verify()
+
+	hasError(t, err, false)
+
+	var out strings.Builder
+	err = s.printCommandHelp(c, &out)
+
+	hasError(t, err, false)
+
+	equalValues(t, strings.Contains(out.String(), "the x"), true)
+}
+
+func TestDescribeUnknownKeysAreReportedInSortedOrder(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", noopHandler)
+
+	c.Describe("", map[string]string{
+		"g": "1",
+		"b": "2",
+		"e": "3",
+		"a": "4",
+		"d": "5",
+		"c": "6",
+		"f": "7",
+	})
+
+	err := s.verify()
+
+	if err == nil {
+		t.Fatal("expected an error, got nil")
+	}
+
+	msg := err.Error()
+
+	aIdx := strings.Index(msg, "\"a\"")
+	bIdx := strings.Index(msg, "\"b\"")
+	cIdx := strings.Index(msg, "\"c\"")
+	dIdx := strings.Index(msg, "\"d\"")
+	eIdx := strings.Index(msg, "\"e\"")
+	fIdx := strings.Index(msg, "\"f\"")
+	gIdx := strings.Index(msg, "\"g\"")
+
+	equalValues(t, aIdx >= 0 && aIdx < bIdx && bIdx < cIdx && cIdx < dIdx && dIdx < eIdx && eIdx < fIdx && fIdx < gIdx, true)
+}
+
+func TestDescribeUnknownParameterErrorNamesTheCommand(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", noopHandler)
+
+	c.Describe("", map[string]string{"alll": "the alll"})
+
+	err := s.verify()
+
+	if err == nil {
+		t.Fatal("expected an error, got nil")
+	}
+
+	equalValues(t, strings.Contains(err.Error(), "cleanup"), true)
+}
+
+func TestServeDoesNotLogReturnedErrors(t *testing.T) {
+
+	var buf bytes.Buffer
+
+	old := slog.Default()
+
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+
+	defer slog.SetDefault(old)
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", noopHandler).Param("id", OptInt)
+
+	s.Serve([]string{"cleanup", "--id", "not-a-number"})
+
+	equalValues(t, strings.Contains(buf.String(), "ERROR"), false)
 }

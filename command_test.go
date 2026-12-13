@@ -133,3 +133,69 @@ func TestMatchParameter(t *testing.T) {
 
 	isNil(t, c.matchParameter("slug"), true)
 }
+
+func TestParamRejectsDashPrefixedName(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", noopHandler).Param("-x", OptMultiple)
+
+	err := s.verify()
+
+	hasError(t, err, true)
+}
+
+func TestParamRejectsNameWithWhitespace(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", noopHandler).Param("a b", OptMultiple)
+
+	err := s.verify()
+
+	hasError(t, err, true)
+}
+
+func TestParamRejectsNameWithEquals(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", noopHandler).Param("k=v", OptMultiple)
+
+	err := s.verify()
+
+	hasError(t, err, true)
+}
+
+func TestParamRejectsOptUnknown(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", noopHandler).Param("x", OptUnknown)
+
+	err := s.verify()
+
+	hasError(t, err, true)
+}
+
+func TestParamRejectsUndefinedOptionBits(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", noopHandler).Param("x", 1<<40)
+
+	err := s.verify()
+
+	hasError(t, err, true)
+}
+
+func TestParamRejectsNonsenseCombination(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", noopHandler).Param("x", OptFlag|OptMultiple)
+
+	err := s.verify()
+
+	hasError(t, err, true)
+}

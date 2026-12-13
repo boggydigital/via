@@ -669,3 +669,48 @@ func TestParseAliasWithParameters(t *testing.T) {
 
 	equalValues(t, request.Url().String(), "cli://via/cleanup?id=42")
 }
+
+func TestParseNamedParameterWithoutValueIsRejected(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", nil).Param("slug", OptMultiple)
+
+	_, err := newParser(s).parse([]string{"cleanup", "-slug"})
+
+	hasError(t, err, true)
+}
+
+func TestParseBlankTokensAreRejected(t *testing.T) {
+
+	s := makeParserServer(t)
+
+	_, err := newParser(s).parse([]string{"cleanup", " ", "--id", "1"})
+
+	hasError(t, err, true)
+
+	_, err = newParser(s).parse([]string{"cleanup", "--id", ""})
+
+	hasError(t, err, true)
+}
+
+func TestMultipleValuesAreNotCommaJoined(t *testing.T) {
+
+	r := &request{arguments: make(map[string][]string)}
+
+	r.command = "cleanup"
+
+	r.arguments["slug"] = []string{"a", "b"}
+
+	u := r.Url()
+
+	values := u.Query()["slug"]
+
+	if len(values) != 2 {
+		t.Fatal("expected 2 values, got", values)
+	}
+
+	equalValues(t, values[0], "a")
+
+	equalValues(t, values[1], "b")
+}

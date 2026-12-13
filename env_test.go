@@ -393,3 +393,8 @@ func TestReadEnvArgsIntValueInvalid(t *testing.T) {
 
 	hasError(t, err, true)
 }
+
+func TestHyphenatedParameterEnvKeyIsShellSafe(t *testing.T) {
+
+	equalValues(t, argEnv("app", "cleanup", "lang-code"), "APP_CLEANUP_LANG_CODE")
+}
