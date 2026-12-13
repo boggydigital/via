@@ -543,7 +543,7 @@ func TestUrlSingleValue(t *testing.T) {
 	equalValues(t, r.Url().String(), "cli://via/cleanup?id=1")
 }
 
-func TestUrlMultipleValuesCommaJoined(t *testing.T) {
+func TestUrlMultipleValues(t *testing.T) {
 
 	r := &request{arguments: make(map[string][]string)}
 
@@ -553,7 +553,7 @@ func TestUrlMultipleValuesCommaJoined(t *testing.T) {
 
 	r.arguments["id"] = append(r.arguments["id"], "2")
 
-	equalValues(t, r.Url().String(), "cli://via/cleanup?id=1%2C2")
+	equalValues(t, r.Url().String(), "cli://via/cleanup?id=1&id=2")
 }
 
 func TestUrlFlagEncodedAsTrue(t *testing.T) {

@@ -263,23 +263,23 @@ func TestExitCodeHandlerViaPrefixedErrorIsExitOne(t *testing.T) {
 }
 
 // Finding 10 — multiple values are still joined with a comma.
-// func TestMultipleValuesAreNotCommaJoined(t *testing.T) {
-//
-// 	r := &request{arguments: make(map[string][]string)}
-//
-// 	r.command = "cleanup"
-//
-// 	r.arguments["slug"] = []string{"a", "b"}
-//
-// 	u := r.Url()
-//
-// 	values := u.Query()["slug"]
-//
-// 	if len(values) != 2 {
-// 		t.Fatal("expected 2 values, got", values)
-// 	}
-//
-// 	equalValues(t, values[0], "a")
-//
-// 	equalValues(t, values[1], "b")
-// }
+func TestMultipleValuesAreNotCommaJoined(t *testing.T) {
+
+	r := &request{arguments: make(map[string][]string)}
+
+	r.command = "cleanup"
+
+	r.arguments["slug"] = []string{"a", "b"}
+
+	u := r.Url()
+
+	values := u.Query()["slug"]
+
+	if len(values) != 2 {
+		t.Fatal("expected 2 values, got", values)
+	}
+
+	equalValues(t, values[0], "a")
+
+	equalValues(t, values[1], "b")
+}

@@ -30,11 +30,13 @@ func (r *request) Url() *url.URL {
 	q := u.Query()
 
 	for name, values := range r.arguments {
-		val := "true"
-		if len(values) > 0 {
-			val = strings.Join(values, ",")
+		if len(values) == 0 {
+			q.Set(name, "true")
+			continue
 		}
-		q.Set(name, val)
+		for _, value := range values {
+			q.Add(name, value)
+		}
 	}
 
 	u.RawQuery = q.Encode()
