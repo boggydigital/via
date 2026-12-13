@@ -714,3 +714,59 @@ func TestMultipleValuesAreNotCommaJoined(t *testing.T) {
 
 	equalValues(t, values[1], "b")
 }
+
+func TestParseAmbiguousCommand(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("backup", nil)
+
+	s.Cmd("backup-all", nil)
+
+	_, err := newParser(s).parse([]string{"back"})
+
+	hasError(t, err, true)
+}
+
+func TestParseAmbiguousParameterPrefix(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("slug", OptMultiple)
+
+	c.Param("slug-2", OptMultiple)
+
+	_, err := newParser(s).parse([]string{"cleanup", "--s", "a"})
+
+	hasError(t, err, true)
+}
+
+func TestParseDashedTokenWithNoActiveParameter(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("id", OptInt)
+
+	_, err := newParser(s).parse([]string{"cleanup", "--bogus"})
+
+	hasError(t, err, true)
+}
+
+func TestParsePropagatesEnvErrors(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("os", OptEnv, "Windows", "macOS", "Linux")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "Windows,macOS"})
+
+	_, err := newParser(s).parse([]string{"cleanup"})
+
+	hasError(t, err, true)
+}

@@ -164,3 +164,48 @@ func TestHelpCommandRejectsUnknownCommand(t *testing.T) {
 
 	equalValues(t, strings.Contains(err.Error(), "unknown command"), true)
 }
+
+func TestHelpHandlerWithAmbiguousArgument(t *testing.T) {
+
+	s := NewServer("myapp", BuiltinHelp)
+
+	s.Cmd("backup", noopHandler)
+
+	s.Cmd("backup-all", noopHandler)
+
+	err := s.Serve([]string{"help", "back"})
+
+	hasError(t, err, true)
+}
+
+func TestVersionLineWithVersionSet(t *testing.T) {
+
+	old := Version
+
+	Version = "v1.4.2"
+
+	defer func() { Version = old }()
+
+	line := versionLine("myapp")
+
+	equalValues(t, strings.Contains(line, "myapp"), true)
+
+	equalValues(t, strings.Contains(line, "v1.4.2"), true)
+}
+
+func TestVersionLineWithRevisionPresent(t *testing.T) {
+
+	old := Version
+
+	Version = "v1.4.2"
+
+	defer func() { Version = old }()
+
+	if rev := vcsRevision(); rev == "" {
+		t.Skip("no revision in this build")
+	} else {
+		line := versionLine("myapp")
+
+		equalValues(t, strings.Contains(line, "("+rev+")"), true)
+	}
+}

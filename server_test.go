@@ -1246,3 +1246,101 @@ func TestServeDoesNotLogReturnedErrors(t *testing.T) {
 
 	equalValues(t, strings.Contains(buf.String(), "ERROR"), false)
 }
+
+func TestAppNameEmptyIsRejected(t *testing.T) {
+
+	s := NewServer("")
+
+	err := s.verify()
+
+	hasError(t, err, true)
+
+	equalValues(t, strings.Contains(err.Error(), "app name cannot be empty"), true)
+}
+
+func TestFlagWithValuesIsRejected(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", noopHandler).Param("all", OptFlag, "v1")
+
+	err := s.verify()
+
+	hasError(t, err, true)
+
+	equalValues(t, strings.Contains(err.Error(), "cannot have vals"), true)
+}
+
+func TestServeSkipsBlankTokensInDidYouMeanLoop(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", noopHandler)
+
+	var out strings.Builder
+	s.errOut = &out
+
+	s.Serve([]string{" ", "cleans"})
+
+	equalValues(t, strings.Contains(out.String(), "Did you mean \"cleanup\"?"), true)
+}
+
+type failWriter struct {
+	limit   int
+	written int
+}
+
+func (w *failWriter) Write(p []byte) (int, error) {
+
+	if w.written+len(p) > w.limit {
+		return 0, errors.New("write failed")
+	}
+
+	w.written += len(p)
+
+	return len(p), nil
+}
+
+func TestPrintAppHelpWriteFailure(t *testing.T) {
+
+	s := makeParserServer(t)
+
+	var out strings.Builder
+
+	if err := s.printAppHelp(&out); err != nil {
+		t.Fatal("expected no error, got", err)
+	}
+
+	total := out.Len()
+
+	for n := 0; n < total; n++ {
+		w := &failWriter{limit: n}
+
+		if err := s.printAppHelp(w); err == nil {
+			t.Fatal("expected an error at N =", n)
+		}
+	}
+}
+
+func TestPrintCommandHelpWriteFailure(t *testing.T) {
+
+	s := makeParserServer(t)
+
+	c := s.commandByVerb("cleanup")
+
+	var out strings.Builder
+
+	if err := s.printCommandHelp(c, &out); err != nil {
+		t.Fatal("expected no error, got", err)
+	}
+
+	total := out.Len()
+
+	for n := 0; n < total; n++ {
+		w := &failWriter{limit: n}
+
+		if err := s.printCommandHelp(c, w); err == nil {
+			t.Fatal("expected an error at N =", n)
+		}
+	}
+}
