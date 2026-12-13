@@ -1,6 +1,7 @@
 package via
 
 import (
+	"errors"
 	"testing"
 )
 
@@ -31,7 +32,7 @@ func TestParamRejectsEmptyName(t *testing.T) {
 
 	equalValues(t, len(c.errs), 1)
 
-	equalValues(t, c.errs[0].Error(), "via: parameter name cannot be empty")
+	equalValues(t, errors.Is(c.errs[0], ErrParameterNameEmpty), true)
 }
 
 func TestParamRejectsWhitespaceName(t *testing.T) {

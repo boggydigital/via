@@ -1,6 +1,7 @@
 package via
 
 import (
+	"errors"
 	"net/url"
 	"strings"
 	"testing"
@@ -41,6 +42,8 @@ func TestBuiltinRejectsUnknownName(t *testing.T) {
 	err := s.verify()
 
 	hasError(t, err, true)
+
+	equalValues(t, errors.Is(err, ErrBuiltinUnknown), true)
 }
 
 func TestHelpCommandPrintsUsageAndCommands(t *testing.T) {

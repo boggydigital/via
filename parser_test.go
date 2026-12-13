@@ -1,6 +1,8 @@
 package via
 
 import (
+	"errors"
+	"strings"
 	"testing"
 )
 
@@ -60,6 +62,8 @@ func TestParseUnknownCommand(t *testing.T) {
 	_, err := newParser(s).parse([]string{"xyz"})
 
 	hasError(t, err, true)
+
+	equalValues(t, errors.Is(err, ErrCommandUnknown), true)
 }
 
 func TestParseDefaultCommand(t *testing.T) {
@@ -597,6 +601,8 @@ func TestParseMissingArgs(t *testing.T) {
 	_, err := newParser(s).parse([]string{})
 
 	hasError(t, err, true)
+
+	equalValues(t, errors.Is(err, ErrArgsMissing), true)
 }
 
 func TestUrlCommandOnly(t *testing.T) {
@@ -791,9 +797,13 @@ func TestParseBlankTokensAreRejected(t *testing.T) {
 
 	hasError(t, err, true)
 
+	equalValues(t, errors.Is(err, ErrValEmpty), true)
+
 	_, err = newParser(s).parse([]string{"cleanup", "--id", ""})
 
 	hasError(t, err, true)
+
+	equalValues(t, errors.Is(err, ErrValEmpty), true)
 }
 
 func TestMultipleValuesAreNotCommaJoined(t *testing.T) {
@@ -881,4 +891,50 @@ func TestParsePropagatesEnvErrors(t *testing.T) {
 	_, err := newParser(s).parse([]string{"cleanup"})
 
 	hasError(t, err, true)
+}
+
+func FuzzParse(f *testing.F) {
+
+	f.Add("cleanup")
+	f.Add("cleanup\n--id\n1\n2")
+	f.Add("cleanup\n--slug\na\nb")
+	f.Add("cleanup\n-slug\na")
+	f.Add("cleanup\n")
+	f.Add("cleanup\n \n")
+
+	f.Fuzz(func(t *testing.T, input string) {
+
+		argv := strings.Split(input, "\n")
+
+		s := makeParserServer(t)
+
+		defer func() {
+			if r := recover(); r != nil {
+				t.Fatal("panic:", r)
+			}
+		}()
+
+		req, err := newParser(s).parse(argv)
+
+		if err != nil {
+			return
+		}
+
+		// round-trip: the URL's query values match the request's arguments
+		u := req.Url()
+
+		for name, values := range req.arguments {
+			got := u.Query()[name]
+
+			if len(got) != len(values) {
+				t.Fatalf("argument %q: expected %d values, got %d", name, len(values), len(got))
+			}
+
+			for i, value := range values {
+				if got[i] != value {
+					t.Fatalf("argument %q: expected value %q, got %q", name, value, got[i])
+				}
+			}
+		}
+	})
 }

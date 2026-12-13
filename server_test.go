@@ -33,6 +33,8 @@ func TestCmdRejectsEmptyVerb(t *testing.T) {
 	err := s.verify()
 
 	hasError(t, err, true)
+
+	equalValues(t, errors.Is(err, ErrCommandVerbEmpty), true)
 }
 
 func TestCmdRejectsDuplicateVerb(t *testing.T) {
@@ -135,6 +137,8 @@ func TestAliasRejectsEmptyVerb(t *testing.T) {
 	err := s.verify()
 
 	hasError(t, err, true)
+
+	equalValues(t, errors.Is(err, ErrCommandVerbEmpty), true)
 }
 
 func TestAliasRejectsEmptyAlias(t *testing.T) {
@@ -1417,7 +1421,7 @@ func TestAppNameEmptyIsRejected(t *testing.T) {
 
 	hasError(t, err, true)
 
-	equalValues(t, strings.Contains(err.Error(), "app name cannot be empty"), true)
+	equalValues(t, errors.Is(err, ErrAppNameEmpty), true)
 }
 
 func TestFlagWithValuesIsRejected(t *testing.T) {
