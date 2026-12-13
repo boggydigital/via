@@ -438,7 +438,7 @@ func (s *Server) Serve(args []string) error {
 				slog.Error("via: help output failed", "err", err)
 			}
 		} else {
-			slog.Error("via: parse failed", "err", err)
+			slog.Debug("via: parse failed", "err", err)
 		}
 
 		return err
@@ -459,7 +459,7 @@ func (s *Server) Serve(args []string) error {
 	slog.Debug("via: executing", "command", command.name)
 
 	if err := command.handler(u); err != nil {
-		slog.Error("via: handler failed", "command", command.name, "err", err)
+		slog.Debug("via: handler failed", "command", command.name, "err", err)
 		return err
 	}
 

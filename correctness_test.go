@@ -4,6 +4,8 @@ package via
 // Uncomment a test (and the import block) when its finding is fixed.
 
 import (
+	"bytes"
+	"log/slog"
 	"strings"
 	"testing"
 )
@@ -221,24 +223,24 @@ func TestParamRejectsNonsenseCombination(t *testing.T) {
 }
 
 // Finding 8 — errors are logged at Error level and also returned.
-// func TestServeDoesNotLogReturnedErrors(t *testing.T) {
-//
-// 	var buf bytes.Buffer
-//
-// 	old := slog.Default()
-//
-// 	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
-//
-// 	defer slog.SetDefault(old)
-//
-// 	s := NewServer("myapp")
-//
-// 	s.Cmd("cleanup", noopHandler).Param("id", OptInt)
-//
-// 	s.Serve([]string{"cleanup", "--id", "not-a-number"})
-//
-// 	equalValues(t, strings.Contains(buf.String(), "ERROR"), false)
-// }
+func TestServeDoesNotLogReturnedErrors(t *testing.T) {
+
+	var buf bytes.Buffer
+
+	old := slog.Default()
+
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+
+	defer slog.SetDefault(old)
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", noopHandler).Param("id", OptInt)
+
+	s.Serve([]string{"cleanup", "--id", "not-a-number"})
+
+	equalValues(t, strings.Contains(buf.String(), "ERROR"), false)
+}
 
 // Finding 9 — ExitCode classifies by string prefix.
 // func TestExitCodeHandlerViaPrefixedErrorIsExitOne(t *testing.T) {
