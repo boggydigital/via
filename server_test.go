@@ -830,7 +830,7 @@ func TestPrintCommandHelpPrintsBracketedOptionsAndDefaultMarker(t *testing.T) {
 
 	hasError(t, err, false)
 
-	equalValues(t, strings.Contains(out.String(), "lang-code (supports multiple values, env MYAPP_CLEANUP_LANG-CODE), values: en, ru"), true)
+	equalValues(t, strings.Contains(out.String(), "lang-code (supports multiple values, env MYAPP_CLEANUP_LANG_CODE), values: en, ru"), true)
 
 	equalValues(t, strings.Contains(out.String(), "layout (env MYAPP_CLEANUP_LAYOUT), values: flat (default), sharded"), true)
 }

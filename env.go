@@ -32,7 +32,7 @@ func argEnv(appName, command, arg string) string {
 		envKey = strings.ToUpper(appName) + "_" + envKey
 	}
 
-	return envKey
+	return strings.NewReplacer("-", "_").Replace(envKey)
 }
 
 // readEnvArgs fills in argument values from environment variables for

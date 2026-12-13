@@ -73,10 +73,10 @@ func TestPrefixMatchingWithAliasOfSameCommandDoesNotError(t *testing.T) {
 }
 
 // Finding 5 — env variable names for hyphenated parameters can't be set from a shell.
-// func TestHyphenatedParameterEnvKeyIsShellSafe(t *testing.T) {
-//
-// 	equalValues(t, argEnv("app", "cleanup", "lang-code"), "APP_CLEANUP_LANG_CODE")
-// }
+func TestHyphenatedParameterEnvKeyIsShellSafe(t *testing.T) {
+
+	equalValues(t, argEnv("app", "cleanup", "lang-code"), "APP_CLEANUP_LANG_CODE")
+}
 
 // Finding 6 — Describe depends on call order and reports errors in random order.
 // func TestDescribeBeforeParamDoesNotError(t *testing.T) {
