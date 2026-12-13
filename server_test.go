@@ -523,7 +523,7 @@ func TestServeDefaultCommand(t *testing.T) {
 
 	hasError(t, err, false)
 
-	equalValues(t, calls[0], "cli://via/cleanup?id=1%2C2")
+	equalValues(t, calls[0], "cli://via/cleanup?id=1&id=2")
 }
 
 func TestServeSetupValidationError(t *testing.T) {
@@ -689,7 +689,7 @@ func TestServeFlagEncodedAsTrue(t *testing.T) {
 	equalValues(t, calls[0], "cli://via/cleanup?all=true")
 }
 
-func TestServeMultipleValuesCommaJoined(t *testing.T) {
+func TestServeMultipleValues(t *testing.T) {
 
 	var calls []string
 
@@ -702,7 +702,7 @@ func TestServeMultipleValuesCommaJoined(t *testing.T) {
 
 	hasError(t, err, false)
 
-	equalValues(t, calls[0], "cli://via/cleanup?id=1%2C2%2C3")
+	equalValues(t, calls[0], "cli://via/cleanup?id=1&id=2&id=3")
 }
 
 func TestServeRequiredArgumentMissing(t *testing.T) {
