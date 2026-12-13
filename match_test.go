@@ -7,6 +7,8 @@ import (
 
 func TestUniquePrefixExactMatchWins(t *testing.T) {
 
+	t.Parallel()
+
 	name, err := uniquePrefix([]string{"abc", "abcd"}, "abc", "command")
 
 	hasError(t, err, false)
@@ -15,6 +17,8 @@ func TestUniquePrefixExactMatchWins(t *testing.T) {
 }
 
 func TestUniquePrefixUniquePrefixMatch(t *testing.T) {
+
+	t.Parallel()
 
 	name, err := uniquePrefix([]string{"abc", "def"}, "a", "command")
 
@@ -25,6 +29,8 @@ func TestUniquePrefixUniquePrefixMatch(t *testing.T) {
 
 func TestUniquePrefixNoMatch(t *testing.T) {
 
+	t.Parallel()
+
 	name, err := uniquePrefix([]string{"abc", "def"}, "xyz", "command")
 
 	hasError(t, err, false)
@@ -33,6 +39,8 @@ func TestUniquePrefixNoMatch(t *testing.T) {
 }
 
 func TestUniquePrefixAmbiguousNamesCandidates(t *testing.T) {
+
+	t.Parallel()
 
 	name, err := uniquePrefix([]string{"abc", "abd", "def"}, "ab", "command")
 
@@ -47,6 +55,8 @@ func TestUniquePrefixAmbiguousNamesCandidates(t *testing.T) {
 
 func TestUniquePrefixAmbiguousIsDeterministic(t *testing.T) {
 
+	t.Parallel()
+
 	_, err1 := uniquePrefix([]string{"abd", "abc"}, "ab", "command")
 
 	_, err2 := uniquePrefix([]string{"abc", "abd"}, "ab", "command")
@@ -55,6 +65,8 @@ func TestUniquePrefixAmbiguousIsDeterministic(t *testing.T) {
 }
 
 func TestUniquePrefixCaseInsensitive(t *testing.T) {
+
+	t.Parallel()
 
 	name, err := uniquePrefix([]string{"Windows", "macOS"}, "win", "value")
 
@@ -65,6 +77,8 @@ func TestUniquePrefixCaseInsensitive(t *testing.T) {
 
 func TestUniquePrefixExactMatchCaseInsensitive(t *testing.T) {
 
+	t.Parallel()
+
 	name, err := uniquePrefix([]string{"Windows"}, "windows", "value")
 
 	hasError(t, err, false)
@@ -73,6 +87,8 @@ func TestUniquePrefixExactMatchCaseInsensitive(t *testing.T) {
 }
 
 func TestSuggestionThresholdScalesByLength(t *testing.T) {
+
+	t.Parallel()
 
 	equalValues(t, suggestionThreshold("ls"), 1)
 
@@ -87,12 +103,16 @@ func TestSuggestionThresholdScalesByLength(t *testing.T) {
 
 func TestLevenshteinDistanceWorksOnRunes(t *testing.T) {
 
+	t.Parallel()
+
 	equalValues(t, levenshteinDistance("héllo", "hello"), 1)
 
 	equalValues(t, levenshteinDistance("café", "café"), 0)
 }
 
 func TestMatchSuggestionRejectsShortTokenMismatch(t *testing.T) {
+
+	t.Parallel()
 
 	equalValues(t, matchSuggestion("ls", []string{"rm", "up", "cd"}), "")
 }

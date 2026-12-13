@@ -8,10 +8,14 @@ import (
 
 func TestExitCodeNil(t *testing.T) {
 
+	t.Parallel()
+
 	equalValues(t, ExitCode(nil), 0)
 }
 
 func TestExitCodeViaError(t *testing.T) {
+
+	t.Parallel()
 
 	equalValues(t, ExitCode(newViaError(ErrArgsMissing)), 2)
 
@@ -20,10 +24,14 @@ func TestExitCodeViaError(t *testing.T) {
 
 func TestExitCodePlainError(t *testing.T) {
 
+	t.Parallel()
+
 	equalValues(t, ExitCode(errors.New("boom")), 1)
 }
 
 func TestExitCodeHandlerViaPrefixedErrorIsExitOne(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 

@@ -13,25 +13,35 @@ func getenvFromMap(vars map[string]string) func(string) string {
 
 func TestArgEnvCommandScoped(t *testing.T) {
 
+	t.Parallel()
+
 	equalValues(t, argEnv("myapp", "cleanup", "id"), "MYAPP_CLEANUP_ID")
 }
 
 func TestArgEnvCommandIndependent(t *testing.T) {
+
+	t.Parallel()
 
 	equalValues(t, argEnv("myapp", "", "id"), "MYAPP_ID")
 }
 
 func TestArgEnvEmptyArg(t *testing.T) {
 
+	t.Parallel()
+
 	equalValues(t, argEnv("myapp", "cleanup", ""), "")
 }
 
 func TestArgEnvEmptyAppName(t *testing.T) {
 
+	t.Parallel()
+
 	equalValues(t, argEnv("", "cleanup", "id"), "CLEANUP_ID")
 }
 
 func TestReadEnvArgsFillsFromCommandScopedEnv(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -54,6 +64,8 @@ func TestReadEnvArgsFillsFromCommandScopedEnv(t *testing.T) {
 
 func TestReadEnvArgsFallsBackToCommandIndependentEnv(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.getenv = getenvFromMap(map[string]string{"MYAPP_OS": "Linux"})
@@ -75,6 +87,8 @@ func TestReadEnvArgsFallsBackToCommandIndependentEnv(t *testing.T) {
 
 func TestReadEnvArgsCommandScopedWinsOverIndependent(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "macOS", "MYAPP_OS": "Linux"})
@@ -95,6 +109,8 @@ func TestReadEnvArgsCommandScopedWinsOverIndependent(t *testing.T) {
 }
 
 func TestReadEnvArgsSkipsWhenUserProvidedValues(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -119,6 +135,8 @@ func TestReadEnvArgsSkipsWhenUserProvidedValues(t *testing.T) {
 
 func TestReadEnvArgsSplitsMultipleValues(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_ID": "1,2,3"})
@@ -139,6 +157,8 @@ func TestReadEnvArgsSplitsMultipleValues(t *testing.T) {
 }
 
 func TestReadEnvArgsSingleValueNotSplit(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -161,6 +181,8 @@ func TestReadEnvArgsSingleValueNotSplit(t *testing.T) {
 
 func TestReadEnvArgsValidatesAgainstFixedSet(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "Solaris"})
@@ -179,6 +201,8 @@ func TestReadEnvArgsValidatesAgainstFixedSet(t *testing.T) {
 }
 
 func TestReadEnvArgsPrefixMatchAgainstFixedSet(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -201,6 +225,8 @@ func TestReadEnvArgsPrefixMatchAgainstFixedSet(t *testing.T) {
 
 func TestReadEnvArgsAmbiguousValueIsError(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "win"})
@@ -219,6 +245,8 @@ func TestReadEnvArgsAmbiguousValueIsError(t *testing.T) {
 }
 
 func TestReadEnvArgsFlagPresenceFromEnv(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -242,6 +270,8 @@ func TestReadEnvArgsFlagPresenceFromEnv(t *testing.T) {
 }
 
 func TestReadEnvArgsFlagSkippedWhenUserProvided(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -268,6 +298,8 @@ func TestReadEnvArgsFlagSkippedWhenUserProvided(t *testing.T) {
 
 func TestReadEnvArgsFlagNotSetWhenEnvAbsent(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.getenv = getenvFromMap(map[string]string{})
@@ -290,6 +322,8 @@ func TestReadEnvArgsFlagNotSetWhenEnvAbsent(t *testing.T) {
 }
 
 func TestReadEnvArgsFlagNotSetWhenEnvFalse(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -314,6 +348,8 @@ func TestReadEnvArgsFlagNotSetWhenEnvFalse(t *testing.T) {
 
 func TestReadEnvArgsFlagNotSetWhenEnvZero(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_ALL": "0"})
@@ -337,6 +373,8 @@ func TestReadEnvArgsFlagNotSetWhenEnvZero(t *testing.T) {
 
 func TestReadEnvArgsRejectsCommaInSingleValue(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "Windows,macOS"})
@@ -355,6 +393,8 @@ func TestReadEnvArgsRejectsCommaInSingleValue(t *testing.T) {
 }
 
 func TestReadEnvArgsIntValueAccepted(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -377,6 +417,8 @@ func TestReadEnvArgsIntValueAccepted(t *testing.T) {
 
 func TestReadEnvArgsIntValueInvalid(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_ID": "notanint"})
@@ -395,6 +437,8 @@ func TestReadEnvArgsIntValueInvalid(t *testing.T) {
 }
 
 func TestHyphenatedParameterEnvKeyIsShellSafe(t *testing.T) {
+
+	t.Parallel()
 
 	equalValues(t, argEnv("app", "cleanup", "lang-code"), "APP_CLEANUP_LANG_CODE")
 }

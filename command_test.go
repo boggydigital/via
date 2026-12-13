@@ -6,6 +6,8 @@ import (
 
 func TestParamAddsParameter(t *testing.T) {
 
+	t.Parallel()
+
 	c := &Command{name: "cleanup"}
 
 	c.Param("id", OptDefaultArg|OptMultiple)
@@ -21,6 +23,8 @@ func TestParamAddsParameter(t *testing.T) {
 
 func TestParamRejectsEmptyName(t *testing.T) {
 
+	t.Parallel()
+
 	c := &Command{name: "cleanup"}
 
 	c.Param("", 0)
@@ -32,6 +36,8 @@ func TestParamRejectsEmptyName(t *testing.T) {
 
 func TestParamRejectsWhitespaceName(t *testing.T) {
 
+	t.Parallel()
+
 	c := &Command{name: "cleanup"}
 
 	c.Param("   ", 0)
@@ -42,6 +48,8 @@ func TestParamRejectsWhitespaceName(t *testing.T) {
 }
 
 func TestParamRejectsDuplicateName(t *testing.T) {
+
+	t.Parallel()
 
 	c := &Command{name: "cleanup"}
 
@@ -56,6 +64,8 @@ func TestParamRejectsDuplicateName(t *testing.T) {
 
 func TestParamDoesNotAppendEmptyName(t *testing.T) {
 
+	t.Parallel()
+
 	c := &Command{name: "cleanup"}
 
 	c.Param("", 0)
@@ -64,6 +74,8 @@ func TestParamDoesNotAppendEmptyName(t *testing.T) {
 }
 
 func TestParamDoesNotAppendDuplicateName(t *testing.T) {
+
+	t.Parallel()
 
 	c := &Command{name: "cleanup"}
 
@@ -76,6 +88,8 @@ func TestParamDoesNotAppendDuplicateName(t *testing.T) {
 
 func TestParamStripsName(t *testing.T) {
 
+	t.Parallel()
+
 	c := &Command{name: "cleanup"}
 
 	c.Param("  id  ", 0)
@@ -86,6 +100,8 @@ func TestParamStripsName(t *testing.T) {
 }
 
 func TestParamSetsValues(t *testing.T) {
+
+	t.Parallel()
 
 	c := &Command{name: "cleanup"}
 
@@ -98,6 +114,8 @@ func TestParamSetsValues(t *testing.T) {
 
 func TestParamChains(t *testing.T) {
 
+	t.Parallel()
+
 	c := &Command{name: "cleanup"}
 
 	result := c.Param("id", 0).Param("slug", 0)
@@ -109,6 +127,8 @@ func TestParamChains(t *testing.T) {
 
 func TestIsDefault(t *testing.T) {
 
+	t.Parallel()
+
 	c := &Command{name: "cleanup", isDefault: true}
 
 	equalValues(t, c.isDefault, true)
@@ -116,12 +136,16 @@ func TestIsDefault(t *testing.T) {
 
 func TestIsNotDefault(t *testing.T) {
 
+	t.Parallel()
+
 	c := &Command{name: "cleanup"}
 
 	equalValues(t, c.isDefault, false)
 }
 
 func TestMatchParameter(t *testing.T) {
+
+	t.Parallel()
 
 	c := &Command{name: "cleanup"}
 
@@ -136,6 +160,8 @@ func TestMatchParameter(t *testing.T) {
 
 func TestParamRejectsDashPrefixedName(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("cleanup", noopHandler).Param("-x", OptMultiple)
@@ -146,6 +172,8 @@ func TestParamRejectsDashPrefixedName(t *testing.T) {
 }
 
 func TestParamRejectsNameWithWhitespace(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -158,6 +186,8 @@ func TestParamRejectsNameWithWhitespace(t *testing.T) {
 
 func TestParamRejectsNameWithEquals(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("cleanup", noopHandler).Param("k=v", OptMultiple)
@@ -168,6 +198,8 @@ func TestParamRejectsNameWithEquals(t *testing.T) {
 }
 
 func TestParamRejectsOptUnknown(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -180,6 +212,8 @@ func TestParamRejectsOptUnknown(t *testing.T) {
 
 func TestParamRejectsUndefinedOptionBits(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("cleanup", noopHandler).Param("x", 1<<40)
@@ -190,6 +224,8 @@ func TestParamRejectsUndefinedOptionBits(t *testing.T) {
 }
 
 func TestParamRejectsNonsenseCombination(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 

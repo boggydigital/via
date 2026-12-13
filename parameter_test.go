@@ -6,6 +6,8 @@ import (
 
 func TestSetValuesSetsValues(t *testing.T) {
 
+	t.Parallel()
+
 	p := &parameter{name: "os"}
 
 	p.setValues("Windows", "macOS", "Linux")
@@ -14,6 +16,8 @@ func TestSetValuesSetsValues(t *testing.T) {
 }
 
 func TestSetValuesRejectsEmptyValue(t *testing.T) {
+
+	t.Parallel()
 
 	p := &parameter{name: "os"}
 
@@ -26,6 +30,8 @@ func TestSetValuesRejectsEmptyValue(t *testing.T) {
 
 func TestSetValuesRejectsWhitespaceValue(t *testing.T) {
 
+	t.Parallel()
+
 	p := &parameter{name: "os"}
 
 	p.setValues("   ")
@@ -36,6 +42,8 @@ func TestSetValuesRejectsWhitespaceValue(t *testing.T) {
 }
 
 func TestSetValuesRejectsCommaValue(t *testing.T) {
+
+	t.Parallel()
 
 	p := &parameter{name: "os"}
 
@@ -48,6 +56,8 @@ func TestSetValuesRejectsCommaValue(t *testing.T) {
 
 func TestSetValuesRejectsDuplicateValue(t *testing.T) {
 
+	t.Parallel()
+
 	p := &parameter{name: "os"}
 
 	p.setValues("Windows", "macOS", "Windows")
@@ -58,6 +68,8 @@ func TestSetValuesRejectsDuplicateValue(t *testing.T) {
 }
 
 func TestSetValuesRejectsInvalidIntValue(t *testing.T) {
+
+	t.Parallel()
 
 	p := &parameter{name: "id", opts: OptInt}
 
@@ -70,6 +82,8 @@ func TestSetValuesRejectsInvalidIntValue(t *testing.T) {
 
 func TestSetValuesAcceptsValidIntValues(t *testing.T) {
 
+	t.Parallel()
+
 	p := &parameter{name: "id", opts: OptInt}
 
 	p.setValues("1", "42")
@@ -80,6 +94,8 @@ func TestSetValuesAcceptsValidIntValues(t *testing.T) {
 }
 
 func TestSetValuesReplacesPreviousValues(t *testing.T) {
+
+	t.Parallel()
 
 	p := &parameter{name: "os"}
 
@@ -92,6 +108,8 @@ func TestSetValuesReplacesPreviousValues(t *testing.T) {
 
 func TestHasOption(t *testing.T) {
 
+	t.Parallel()
+
 	p := &parameter{name: "os", opts: OptFlag}
 
 	equalValues(t, p.hasOption(OptFlag), true)
@@ -100,6 +118,8 @@ func TestHasOption(t *testing.T) {
 }
 
 func TestProperties(t *testing.T) {
+
+	t.Parallel()
 
 	p := &parameter{
 		name: "os",
@@ -123,6 +143,8 @@ func TestProperties(t *testing.T) {
 
 func TestDefaultValueReturnsFirstValueWhenOptionSet(t *testing.T) {
 
+	t.Parallel()
+
 	p := &parameter{name: "os", opts: OptFirstValDefault}
 
 	p.setValues("Windows", "macOS", "Linux")
@@ -136,6 +158,8 @@ func TestDefaultValueReturnsFirstValueWhenOptionSet(t *testing.T) {
 
 func TestDefaultValueReturnsNoneWhenOptionNotSet(t *testing.T) {
 
+	t.Parallel()
+
 	p := &parameter{name: "os"}
 
 	p.setValues("Windows", "macOS")
@@ -147,6 +171,8 @@ func TestDefaultValueReturnsNoneWhenOptionNotSet(t *testing.T) {
 
 func TestDefaultValueReturnsNoneWhenNoValues(t *testing.T) {
 
+	t.Parallel()
+
 	p := &parameter{name: "os", opts: OptFirstValDefault}
 
 	_, ok := p.defaultValue()
@@ -155,6 +181,8 @@ func TestDefaultValueReturnsNoneWhenNoValues(t *testing.T) {
 }
 
 func TestOptValuesAreDistinct(t *testing.T) {
+
+	t.Parallel()
 
 	vals := []Opt{
 		OptDefaultArg,
@@ -177,6 +205,8 @@ func TestOptValuesAreDistinct(t *testing.T) {
 
 func TestOptCount(t *testing.T) {
 
+	t.Parallel()
+
 	equalValues(t, len([]Opt{
 		OptDefaultArg,
 		OptMultiple,
@@ -189,6 +219,8 @@ func TestOptCount(t *testing.T) {
 }
 
 func TestOptBitmaskCombines(t *testing.T) {
+
+	t.Parallel()
 
 	combined := OptFlag | OptRequired
 

@@ -27,6 +27,8 @@ func makeParserServer(t *testing.T) *Server {
 
 func TestParseCommandOnly(t *testing.T) {
 
+	t.Parallel()
+
 	s := makeParserServer(t)
 
 	request, err := newParser(s).parse([]string{"cleanup"})
@@ -37,6 +39,8 @@ func TestParseCommandOnly(t *testing.T) {
 }
 
 func TestParseCommandWithPrefix(t *testing.T) {
+
+	t.Parallel()
 
 	s := makeParserServer(t)
 
@@ -49,6 +53,8 @@ func TestParseCommandWithPrefix(t *testing.T) {
 
 func TestParseUnknownCommand(t *testing.T) {
 
+	t.Parallel()
+
 	s := makeParserServer(t)
 
 	_, err := newParser(s).parse([]string{"xyz"})
@@ -57,6 +63,8 @@ func TestParseUnknownCommand(t *testing.T) {
 }
 
 func TestParseDefaultCommand(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -70,6 +78,8 @@ func TestParseDefaultCommand(t *testing.T) {
 }
 
 func TestParseDefaultCommandBareTokenForDefaultArgument(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -88,6 +98,8 @@ func TestParseDefaultCommandBareTokenForDefaultArgument(t *testing.T) {
 
 func TestParseDefaultCommandWithParameter(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.DefaultCmd("cleanup", nil)
@@ -105,6 +117,8 @@ func TestParseDefaultCommandWithParameter(t *testing.T) {
 
 func TestParseParameterWithValue(t *testing.T) {
 
+	t.Parallel()
+
 	s := makeParserServer(t)
 
 	request, err := newParser(s).parse([]string{"cleanup", "--id", "1"})
@@ -115,6 +129,8 @@ func TestParseParameterWithValue(t *testing.T) {
 }
 
 func TestParseParameterWithMultipleValues(t *testing.T) {
+
+	t.Parallel()
 
 	s := makeParserServer(t)
 
@@ -127,6 +143,8 @@ func TestParseParameterWithMultipleValues(t *testing.T) {
 
 func TestParseParameterWithPrefix(t *testing.T) {
 
+	t.Parallel()
+
 	s := makeParserServer(t)
 
 	request, err := newParser(s).parse([]string{"cleanup", "--i", "1"})
@@ -137,6 +155,8 @@ func TestParseParameterWithPrefix(t *testing.T) {
 }
 
 func TestParseFlag(t *testing.T) {
+
+	t.Parallel()
 
 	s := makeParserServer(t)
 
@@ -153,6 +173,8 @@ func TestParseFlag(t *testing.T) {
 
 func TestParseFlagWithValueIsError(t *testing.T) {
 
+	t.Parallel()
+
 	s := makeParserServer(t)
 
 	_, err := newParser(s).parse([]string{"cleanup", "--all", "1"})
@@ -161,6 +183,8 @@ func TestParseFlagWithValueIsError(t *testing.T) {
 }
 
 func TestParseFixedValuesExactMatch(t *testing.T) {
+
+	t.Parallel()
 
 	s := makeParserServer(t)
 
@@ -173,6 +197,8 @@ func TestParseFixedValuesExactMatch(t *testing.T) {
 
 func TestParseFixedValuesPrefixMatch(t *testing.T) {
 
+	t.Parallel()
+
 	s := makeParserServer(t)
 
 	request, err := newParser(s).parse([]string{"cleanup", "--os", "win"})
@@ -184,6 +210,8 @@ func TestParseFixedValuesPrefixMatch(t *testing.T) {
 
 func TestParseFixedValuesInvalidIsError(t *testing.T) {
 
+	t.Parallel()
+
 	s := makeParserServer(t)
 
 	_, err := newParser(s).parse([]string{"cleanup", "--os", "Solaris"})
@@ -192,6 +220,8 @@ func TestParseFixedValuesInvalidIsError(t *testing.T) {
 }
 
 func TestParseFixedValuesAmbiguousIsError(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -206,6 +236,8 @@ func TestParseFixedValuesAmbiguousIsError(t *testing.T) {
 
 func TestParseDefaultArgumentBareToken(t *testing.T) {
 
+	t.Parallel()
+
 	s := makeParserServer(t)
 
 	request, err := newParser(s).parse([]string{"cleanup", "1"})
@@ -217,6 +249,8 @@ func TestParseDefaultArgumentBareToken(t *testing.T) {
 
 func TestParseDefaultArgumentBareTokenWithPrefix(t *testing.T) {
 
+	t.Parallel()
+
 	s := makeParserServer(t)
 
 	request, err := newParser(s).parse([]string{"cleanup", "1", "2"})
@@ -227,6 +261,8 @@ func TestParseDefaultArgumentBareTokenWithPrefix(t *testing.T) {
 }
 
 func TestParseBareTokenWithoutDefaultArgumentIsError(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -241,6 +277,8 @@ func TestParseBareTokenWithoutDefaultArgumentIsError(t *testing.T) {
 
 func TestParseDashedValueForUnrestrictedParameterIsError(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -253,6 +291,8 @@ func TestParseDashedValueForUnrestrictedParameterIsError(t *testing.T) {
 }
 
 func TestParseDashedValueForUnrestrictedParameterOptIn(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -269,6 +309,8 @@ func TestParseDashedValueForUnrestrictedParameterOptIn(t *testing.T) {
 
 func TestParseDashedTokenForDefaultArgumentIsError(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -281,6 +323,8 @@ func TestParseDashedTokenForDefaultArgumentIsError(t *testing.T) {
 }
 
 func TestParseBareDashTokenIsError(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -295,6 +339,8 @@ func TestParseBareDashTokenIsError(t *testing.T) {
 
 func TestParseBareDoubleDashTokenIsError(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -307,6 +353,8 @@ func TestParseBareDoubleDashTokenIsError(t *testing.T) {
 }
 
 func TestParseIntValueAccepted(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -323,6 +371,8 @@ func TestParseIntValueAccepted(t *testing.T) {
 
 func TestParseIntValueStoredAsIs(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -338,6 +388,8 @@ func TestParseIntValueStoredAsIs(t *testing.T) {
 
 func TestParseIntValueInvalid(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -350,6 +402,8 @@ func TestParseIntValueInvalid(t *testing.T) {
 }
 
 func TestParseIntValueMultiple(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -366,6 +420,8 @@ func TestParseIntValueMultiple(t *testing.T) {
 
 func TestParseIntValueNegativeOptIn(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -380,6 +436,8 @@ func TestParseIntValueNegativeOptIn(t *testing.T) {
 }
 
 func TestParseDashedValueForFixedSetParameter(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -396,6 +454,8 @@ func TestParseDashedValueForFixedSetParameter(t *testing.T) {
 
 func TestParseDashedValueForFixedSetParameterInvalid(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -408,6 +468,8 @@ func TestParseDashedValueForFixedSetParameterInvalid(t *testing.T) {
 }
 
 func TestParseSingleValueParameterRejectsSecondValue(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -422,6 +484,8 @@ func TestParseSingleValueParameterRejectsSecondValue(t *testing.T) {
 
 func TestParseRequiredArgumentMissing(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -435,6 +499,8 @@ func TestParseRequiredArgumentMissing(t *testing.T) {
 
 func TestParseRequiredFlagMissing(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -447,6 +513,8 @@ func TestParseRequiredFlagMissing(t *testing.T) {
 }
 
 func TestParseRequiredFlagPresent(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -464,6 +532,8 @@ func TestParseRequiredFlagPresent(t *testing.T) {
 }
 
 func TestParseExclusiveArgumentsOnePresent(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -484,6 +554,8 @@ func TestParseExclusiveArgumentsOnePresent(t *testing.T) {
 
 func TestParseExclusiveArgumentsTwoPresentIsError(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -498,6 +570,8 @@ func TestParseExclusiveArgumentsTwoPresentIsError(t *testing.T) {
 }
 
 func TestParseExclusiveArgumentsWithValues(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -516,6 +590,8 @@ func TestParseExclusiveArgumentsWithValues(t *testing.T) {
 
 func TestParseMissingArgs(t *testing.T) {
 
+	t.Parallel()
+
 	s := makeParserServer(t)
 
 	_, err := newParser(s).parse([]string{})
@@ -525,6 +601,8 @@ func TestParseMissingArgs(t *testing.T) {
 
 func TestUrlCommandOnly(t *testing.T) {
 
+	t.Parallel()
+
 	r := &request{arguments: make(map[string][]string)}
 
 	r.command = "cleanup"
@@ -533,6 +611,8 @@ func TestUrlCommandOnly(t *testing.T) {
 }
 
 func TestUrlSingleValue(t *testing.T) {
+
+	t.Parallel()
 
 	r := &request{arguments: make(map[string][]string)}
 
@@ -544,6 +624,8 @@ func TestUrlSingleValue(t *testing.T) {
 }
 
 func TestUrlMultipleValues(t *testing.T) {
+
+	t.Parallel()
 
 	r := &request{arguments: make(map[string][]string)}
 
@@ -558,6 +640,8 @@ func TestUrlMultipleValues(t *testing.T) {
 
 func TestUrlFlagEncodedAsTrue(t *testing.T) {
 
+	t.Parallel()
+
 	r := &request{arguments: make(map[string][]string)}
 
 	r.command = "cleanup"
@@ -568,6 +652,8 @@ func TestUrlFlagEncodedAsTrue(t *testing.T) {
 }
 
 func TestUrlQueryKeysSorted(t *testing.T) {
+
+	t.Parallel()
 
 	r := &request{arguments: make(map[string][]string)}
 
@@ -581,6 +667,8 @@ func TestUrlQueryKeysSorted(t *testing.T) {
 }
 
 func TestUrlMultipleArgumentsSorted(t *testing.T) {
+
+	t.Parallel()
 
 	r := &request{arguments: make(map[string][]string)}
 
@@ -597,6 +685,8 @@ func TestUrlMultipleArgumentsSorted(t *testing.T) {
 
 func TestUrlEmptyValuesEncodedAsTrue(t *testing.T) {
 
+	t.Parallel()
+
 	r := &request{arguments: make(map[string][]string)}
 
 	r.command = "cleanup"
@@ -607,6 +697,8 @@ func TestUrlEmptyValuesEncodedAsTrue(t *testing.T) {
 }
 
 func TestParseAliasMatchesCanonicalCommand(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -625,6 +717,8 @@ func TestParseAliasMatchesCanonicalCommand(t *testing.T) {
 
 func TestParseAliasPrefixMatches(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("cleanup", nil)
@@ -640,6 +734,8 @@ func TestParseAliasPrefixMatches(t *testing.T) {
 
 func TestParseAliasUrlPathCanonical(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("cleanup", nil)
@@ -654,6 +750,8 @@ func TestParseAliasUrlPathCanonical(t *testing.T) {
 }
 
 func TestParseAliasWithParameters(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -672,6 +770,8 @@ func TestParseAliasWithParameters(t *testing.T) {
 
 func TestParseNamedParameterWithoutValueIsRejected(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("cleanup", nil).Param("slug", OptMultiple)
@@ -682,6 +782,8 @@ func TestParseNamedParameterWithoutValueIsRejected(t *testing.T) {
 }
 
 func TestParseBlankTokensAreRejected(t *testing.T) {
+
+	t.Parallel()
 
 	s := makeParserServer(t)
 
@@ -695,6 +797,8 @@ func TestParseBlankTokensAreRejected(t *testing.T) {
 }
 
 func TestMultipleValuesAreNotCommaJoined(t *testing.T) {
+
+	t.Parallel()
 
 	r := &request{arguments: make(map[string][]string)}
 
@@ -717,6 +821,8 @@ func TestMultipleValuesAreNotCommaJoined(t *testing.T) {
 
 func TestParseAmbiguousCommand(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("backup", nil)
@@ -729,6 +835,8 @@ func TestParseAmbiguousCommand(t *testing.T) {
 }
 
 func TestParseAmbiguousParameterPrefix(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -745,6 +853,8 @@ func TestParseAmbiguousParameterPrefix(t *testing.T) {
 
 func TestParseDashedTokenWithNoActiveParameter(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -757,6 +867,8 @@ func TestParseDashedTokenWithNoActiveParameter(t *testing.T) {
 }
 
 func TestParsePropagatesEnvErrors(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 

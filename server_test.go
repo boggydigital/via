@@ -11,6 +11,8 @@ import (
 
 func TestCmdAddsCommand(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -22,6 +24,8 @@ func TestCmdAddsCommand(t *testing.T) {
 
 func TestCmdRejectsEmptyVerb(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("", nil)
@@ -32,6 +36,8 @@ func TestCmdRejectsEmptyVerb(t *testing.T) {
 }
 
 func TestCmdRejectsDuplicateVerb(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -46,6 +52,8 @@ func TestCmdRejectsDuplicateVerb(t *testing.T) {
 
 func TestCmdDoesNotAppendEmptyVerb(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("", nil)
@@ -54,6 +62,8 @@ func TestCmdDoesNotAppendEmptyVerb(t *testing.T) {
 }
 
 func TestCmdDoesNotAppendDuplicateVerb(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -66,6 +76,8 @@ func TestCmdDoesNotAppendDuplicateVerb(t *testing.T) {
 
 func TestCmdStripsVerb(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("  cleanup  ", nil)
@@ -74,6 +86,8 @@ func TestCmdStripsVerb(t *testing.T) {
 }
 
 func TestAliasAddsAliases(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -86,6 +100,8 @@ func TestAliasAddsAliases(t *testing.T) {
 
 func TestAliasStripsAliases(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -96,6 +112,8 @@ func TestAliasStripsAliases(t *testing.T) {
 }
 
 func TestAliasRejectsUnknownVerb(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -108,6 +126,8 @@ func TestAliasRejectsUnknownVerb(t *testing.T) {
 
 func TestAliasRejectsEmptyVerb(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Alias("", "list")
@@ -118,6 +138,8 @@ func TestAliasRejectsEmptyVerb(t *testing.T) {
 }
 
 func TestAliasRejectsEmptyAlias(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -131,6 +153,8 @@ func TestAliasRejectsEmptyAlias(t *testing.T) {
 }
 
 func TestAliasRejectsDuplicateAlias(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -147,6 +171,8 @@ func TestAliasRejectsDuplicateAlias(t *testing.T) {
 
 func TestAliasRejectsAliasCollidingWithVerb(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("cleanup", nil)
@@ -161,6 +187,8 @@ func TestAliasRejectsAliasCollidingWithVerb(t *testing.T) {
 }
 
 func TestAliasRejectsAliasCollidingWithOtherAlias(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -179,6 +207,8 @@ func TestAliasRejectsAliasCollidingWithOtherAlias(t *testing.T) {
 
 func TestCmdStoresHandler(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	var handler Handler = func(u *url.URL) error { return nil }
@@ -190,6 +220,8 @@ func TestCmdStoresHandler(t *testing.T) {
 
 func TestDefaultCmd(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.DefaultCmd("cleanup", nil)
@@ -199,6 +231,8 @@ func TestDefaultCmd(t *testing.T) {
 
 func TestCmdIsNotDefault(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -207,6 +241,8 @@ func TestCmdIsNotDefault(t *testing.T) {
 }
 
 func TestDefaultCommand(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -219,6 +255,8 @@ func TestDefaultCommand(t *testing.T) {
 
 func TestDefaultCommandNoneWhenNoDefault(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("backup", nil)
@@ -227,6 +265,8 @@ func TestDefaultCommandNoneWhenNoDefault(t *testing.T) {
 }
 
 func TestMatchCommandExact(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -243,6 +283,8 @@ func TestMatchCommandExact(t *testing.T) {
 
 func TestMatchCommandUnique(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("backup", nil)
@@ -258,6 +300,8 @@ func TestMatchCommandUnique(t *testing.T) {
 
 func TestMatchCommandNoMatch(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("backup", nil)
@@ -270,6 +314,8 @@ func TestMatchCommandNoMatch(t *testing.T) {
 }
 
 func TestMatchCommandAmbiguous(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -285,6 +331,8 @@ func TestMatchCommandAmbiguous(t *testing.T) {
 }
 
 func TestMatchCommandAmbiguousDedupesByCommand(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -307,6 +355,8 @@ func TestMatchCommandAmbiguousDedupesByCommand(t *testing.T) {
 
 func TestMatchParameterExact(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -323,6 +373,8 @@ func TestMatchParameterExact(t *testing.T) {
 }
 
 func TestMatchParameterUnique(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -341,6 +393,8 @@ func TestMatchParameterUnique(t *testing.T) {
 
 func TestMatchParameterAmbiguous(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -358,6 +412,8 @@ func TestMatchParameterAmbiguous(t *testing.T) {
 
 func TestValidateValidServerHasNoErrors(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -371,6 +427,8 @@ func TestValidateValidServerHasNoErrors(t *testing.T) {
 
 func TestValidateMultipleDefaultCommandsIsAnError(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.DefaultCmd("backup", nil)
@@ -383,6 +441,8 @@ func TestValidateMultipleDefaultCommandsIsAnError(t *testing.T) {
 }
 
 func TestValidateMultipleDefaultArgumentsIsAnError(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -399,6 +459,8 @@ func TestValidateMultipleDefaultArgumentsIsAnError(t *testing.T) {
 
 func TestValidateDefaultArgumentCannotBeAFlag(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -411,6 +473,8 @@ func TestValidateDefaultArgumentCannotBeAFlag(t *testing.T) {
 }
 
 func TestValidateFirstValueIsDefaultRequiresValues(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -425,6 +489,8 @@ func TestValidateFirstValueIsDefaultRequiresValues(t *testing.T) {
 
 func TestValidateFirstValueIsDefaultWithValuesIsValid(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -435,6 +501,8 @@ func TestValidateFirstValueIsDefaultWithValuesIsValid(t *testing.T) {
 }
 
 func TestValidateRequiredFirstValueIsDefaultIsError(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -449,6 +517,8 @@ func TestValidateRequiredFirstValueIsDefaultIsError(t *testing.T) {
 
 func TestValidateDefaultArgumentWithValuesIsValid(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -459,6 +529,8 @@ func TestValidateDefaultArgumentWithValuesIsValid(t *testing.T) {
 }
 
 func TestVerifyMissingHandlerIsError(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -490,6 +562,8 @@ func makeServeServer(t *testing.T, handler Handler) *Server {
 
 func TestServeCallsHandlerWithURL(t *testing.T) {
 
+	t.Parallel()
+
 	var calls []string
 
 	handler := func(u *url.URL) error {
@@ -509,6 +583,8 @@ func TestServeCallsHandlerWithURL(t *testing.T) {
 }
 
 func TestServeDefaultCommand(t *testing.T) {
+
+	t.Parallel()
 
 	var calls []string
 
@@ -530,6 +606,8 @@ func TestServeDefaultCommand(t *testing.T) {
 
 func TestServeSetupValidationError(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.DefaultCmd("backup", nil)
@@ -543,6 +621,8 @@ func TestServeSetupValidationError(t *testing.T) {
 
 func TestServeMissingHandler(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("cleanup", nil)
@@ -554,6 +634,8 @@ func TestServeMissingHandler(t *testing.T) {
 
 func TestServeParseErrorPropagates(t *testing.T) {
 
+	t.Parallel()
+
 	s := makeServeServer(t, func(u *url.URL) error { return nil })
 
 	err := s.Serve([]string{"xyz"})
@@ -562,6 +644,8 @@ func TestServeParseErrorPropagates(t *testing.T) {
 }
 
 func TestServeNoCommandSpecified(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -578,6 +662,8 @@ func TestServeNoCommandSpecified(t *testing.T) {
 
 func TestServeUnknownCommand(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", func(u *url.URL) error { return nil })
@@ -592,6 +678,8 @@ func TestServeUnknownCommand(t *testing.T) {
 }
 
 func TestServeEnvFillBeforeDefaults(t *testing.T) {
+
+	t.Parallel()
 
 	var calls []string
 
@@ -610,6 +698,8 @@ func TestServeEnvFillBeforeDefaults(t *testing.T) {
 }
 
 func TestServeDefaultValueAppliedWhenNothingProvided(t *testing.T) {
+
+	t.Parallel()
 
 	var calls []string
 
@@ -633,6 +723,8 @@ func TestServeDefaultValueAppliedWhenNothingProvided(t *testing.T) {
 
 func TestServeDefaultValueNotAppliedWhenUserProvided(t *testing.T) {
 
+	t.Parallel()
+
 	var calls []string
 
 	s := NewServer("myapp")
@@ -654,6 +746,8 @@ func TestServeDefaultValueNotAppliedWhenUserProvided(t *testing.T) {
 }
 
 func TestServeDefaultValueNotAppliedWhenEnvProvided(t *testing.T) {
+
+	t.Parallel()
 
 	var calls []string
 
@@ -677,6 +771,8 @@ func TestServeDefaultValueNotAppliedWhenEnvProvided(t *testing.T) {
 
 func TestServeFlagEncodedAsTrue(t *testing.T) {
 
+	t.Parallel()
+
 	var calls []string
 
 	s := makeServeServer(t, func(u *url.URL) error {
@@ -692,6 +788,8 @@ func TestServeFlagEncodedAsTrue(t *testing.T) {
 }
 
 func TestServeMultipleValues(t *testing.T) {
+
+	t.Parallel()
 
 	var calls []string
 
@@ -709,6 +807,8 @@ func TestServeMultipleValues(t *testing.T) {
 
 func TestServeRequiredArgumentMissing(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", func(u *url.URL) error { return nil })
@@ -721,6 +821,8 @@ func TestServeRequiredArgumentMissing(t *testing.T) {
 }
 
 func TestServeRequiredArgumentFilledByEnv(t *testing.T) {
+
+	t.Parallel()
 
 	var calls []string
 
@@ -744,6 +846,8 @@ func TestServeRequiredArgumentFilledByEnv(t *testing.T) {
 
 func TestServeExclusiveArgumentsOnePresent(t *testing.T) {
 
+	t.Parallel()
+
 	var calls []string
 
 	s := NewServer("myapp")
@@ -766,6 +870,8 @@ func TestServeExclusiveArgumentsOnePresent(t *testing.T) {
 
 func TestServeExclusiveArgumentsTwoPresentIsError(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", func(u *url.URL) error { return nil })
@@ -780,6 +886,8 @@ func TestServeExclusiveArgumentsTwoPresentIsError(t *testing.T) {
 }
 
 func TestPrintCommandHelpCallsOutNoArguments(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -798,6 +906,8 @@ func TestPrintCommandHelpCallsOutNoArguments(t *testing.T) {
 }
 
 func TestPrintCommandHelpWithArgumentsDoesNotCallOutNoArguments(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -819,6 +929,8 @@ func TestPrintCommandHelpWithArgumentsDoesNotCallOutNoArguments(t *testing.T) {
 
 func TestPrintCommandHelpPrintsBracketedOptionsAndDefaultMarker(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -839,6 +951,8 @@ func TestPrintCommandHelpPrintsBracketedOptionsAndDefaultMarker(t *testing.T) {
 
 func TestPrintCommandHelpPrintsIntMarker(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -854,6 +968,8 @@ func TestPrintCommandHelpPrintsIntMarker(t *testing.T) {
 }
 
 func TestPrintCommandHelpPrintsDashValuesMarker(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -871,6 +987,8 @@ func TestPrintCommandHelpPrintsDashValuesMarker(t *testing.T) {
 
 func TestDescribePrintsCommandDescription(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -886,6 +1004,8 @@ func TestDescribePrintsCommandDescription(t *testing.T) {
 }
 
 func TestDescribeOverwritesCommandDescription(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -905,6 +1025,8 @@ func TestDescribeOverwritesCommandDescription(t *testing.T) {
 
 func TestDescribePrintsParameterDescription(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -920,6 +1042,8 @@ func TestDescribePrintsParameterDescription(t *testing.T) {
 }
 
 func TestDescribePrintsMultipleDescriptionLines(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -939,6 +1063,8 @@ func TestDescribePrintsMultipleDescriptionLines(t *testing.T) {
 
 func TestDescribeRecordsErrorForUnknownParameter(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil)
@@ -954,6 +1080,8 @@ func TestDescribeRecordsErrorForUnknownParameter(t *testing.T) {
 
 func TestPrintCommandHelpPrintsDescription(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.Cmd("cleanup", nil).Describe("Deletes temp files and stale backups.", nil)
@@ -967,6 +1095,8 @@ func TestPrintCommandHelpPrintsDescription(t *testing.T) {
 }
 
 func TestPrintCommandHelpPrintsMultipleDescriptionLines(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -983,6 +1113,8 @@ func TestPrintCommandHelpPrintsMultipleDescriptionLines(t *testing.T) {
 }
 
 func TestPrintCommandHelpDescriptionAppearsAfterUsageBeforeArguments(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -1006,6 +1138,8 @@ func TestPrintCommandHelpDescriptionAppearsAfterUsageBeforeArguments(t *testing.
 
 func TestPrintCommandHelpPrintsDefaultCommandDescription(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	c := s.DefaultCmd("cleanup", nil).Describe("The default command.", nil)
@@ -1027,6 +1161,8 @@ func (failingWriter) Write(p []byte) (int, error) {
 
 func TestPrintAppHelpPrintsHelpCommandDescription(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp", BuiltinHelp)
 
 	var out strings.Builder
@@ -1039,6 +1175,8 @@ func TestPrintAppHelpPrintsHelpCommandDescription(t *testing.T) {
 
 func TestPrintAppHelpReturnsErrorOnWriteFailure(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("cleanup", nil)
@@ -1049,6 +1187,8 @@ func TestPrintAppHelpReturnsErrorOnWriteFailure(t *testing.T) {
 }
 
 func TestPrintCommandHelpReturnsErrorOnWriteFailure(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -1061,6 +1201,8 @@ func TestPrintCommandHelpReturnsErrorOnWriteFailure(t *testing.T) {
 
 func TestSuggestCommandFindsCloseCommand(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("cleanup", nil)
@@ -1072,6 +1214,8 @@ func TestSuggestCommandFindsCloseCommand(t *testing.T) {
 
 func TestSuggestCommandReturnsEmptyWhenTooFar(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("cleanup", nil)
@@ -1080,6 +1224,8 @@ func TestSuggestCommandReturnsEmptyWhenTooFar(t *testing.T) {
 }
 
 func TestServePrintsDidYouMeanForUnknownCommand(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -1094,6 +1240,8 @@ func TestServePrintsDidYouMeanForUnknownCommand(t *testing.T) {
 
 func TestServePrintsAppHelpToStderrOnUsageError(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("cleanup", func(u *url.URL) error { return nil })
@@ -1107,6 +1255,8 @@ func TestServePrintsAppHelpToStderrOnUsageError(t *testing.T) {
 
 func TestServePrintsAppHelpToStderrOnMissingArgs(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("cleanup", func(u *url.URL) error { return nil })
@@ -1119,6 +1269,8 @@ func TestServePrintsAppHelpToStderrOnMissingArgs(t *testing.T) {
 }
 
 func TestAliasShadowedByLaterVerbIsError(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -1139,6 +1291,8 @@ func TestAliasShadowedByLaterVerbIsError(t *testing.T) {
 
 func TestPrefixMatchingWithAliasOfSameCommandDoesNotError(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp")
 
 	s.Cmd("remove", noopHandler)
@@ -1155,6 +1309,8 @@ func TestPrefixMatchingWithAliasOfSameCommandDoesNotError(t *testing.T) {
 }
 
 func TestDescribeBeforeParamDoesNotError(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -1177,6 +1333,8 @@ func TestDescribeBeforeParamDoesNotError(t *testing.T) {
 }
 
 func TestDescribeUnknownKeysAreReportedInSortedOrder(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -1212,6 +1370,8 @@ func TestDescribeUnknownKeysAreReportedInSortedOrder(t *testing.T) {
 }
 
 func TestDescribeUnknownParameterErrorNamesTheCommand(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -1249,6 +1409,8 @@ func TestServeDoesNotLogReturnedErrors(t *testing.T) {
 
 func TestAppNameEmptyIsRejected(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("")
 
 	err := s.verify()
@@ -1259,6 +1421,8 @@ func TestAppNameEmptyIsRejected(t *testing.T) {
 }
 
 func TestFlagWithValuesIsRejected(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -1272,6 +1436,8 @@ func TestFlagWithValuesIsRejected(t *testing.T) {
 }
 
 func TestServeSkipsBlankTokensInDidYouMeanLoop(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp")
 
@@ -1303,6 +1469,8 @@ func (w *failWriter) Write(p []byte) (int, error) {
 
 func TestPrintAppHelpWriteFailure(t *testing.T) {
 
+	t.Parallel()
+
 	s := makeParserServer(t)
 
 	var out strings.Builder
@@ -1323,6 +1491,8 @@ func TestPrintAppHelpWriteFailure(t *testing.T) {
 }
 
 func TestPrintCommandHelpWriteFailure(t *testing.T) {
+
+	t.Parallel()
 
 	s := makeParserServer(t)
 

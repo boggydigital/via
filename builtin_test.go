@@ -10,6 +10,8 @@ func noopHandler(u *url.URL) error { return nil }
 
 func TestBuiltinAddsHelp(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp", BuiltinHelp)
 
 	s.verify()
@@ -18,6 +20,8 @@ func TestBuiltinAddsHelp(t *testing.T) {
 }
 
 func TestBuiltinRejectsDuplicateVerb(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp", BuiltinHelp)
 
@@ -30,6 +34,8 @@ func TestBuiltinRejectsDuplicateVerb(t *testing.T) {
 
 func TestBuiltinRejectsUnknownName(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp", BuiltinCommand(99))
 
 	err := s.verify()
@@ -38,6 +44,8 @@ func TestBuiltinRejectsUnknownName(t *testing.T) {
 }
 
 func TestHelpCommandPrintsUsageAndCommands(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp", BuiltinHelp)
 
@@ -52,6 +60,8 @@ func TestHelpCommandPrintsUsageAndCommands(t *testing.T) {
 
 func TestHelpCommandPrintsCommandHelp(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp", BuiltinHelp)
 
 	c := s.Cmd("cleanup", noopHandler)
@@ -64,6 +74,8 @@ func TestHelpCommandPrintsCommandHelp(t *testing.T) {
 }
 
 func TestBuiltinAddsVersion(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp", BuiltinVersion)
 
@@ -110,6 +122,8 @@ func TestVersionCommandPrintsWithoutVersion(t *testing.T) {
 
 func TestHelpCommandListsBuiltins(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp", BuiltinHelp, BuiltinVersion)
 
 	var out strings.Builder
@@ -120,6 +134,8 @@ func TestHelpCommandListsBuiltins(t *testing.T) {
 }
 
 func TestHelpCommandReturnsErrorOnWriteFailure(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp", BuiltinHelp)
 
@@ -132,6 +148,8 @@ func TestHelpCommandReturnsErrorOnWriteFailure(t *testing.T) {
 
 func TestVersionCommandReturnsErrorOnWriteFailure(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp", BuiltinVersion)
 
 	s.out = failingWriter{}
@@ -143,6 +161,8 @@ func TestVersionCommandReturnsErrorOnWriteFailure(t *testing.T) {
 
 func TestHelpCommandHasDescription(t *testing.T) {
 
+	t.Parallel()
+
 	s := NewServer("myapp", BuiltinHelp)
 
 	s.verify()
@@ -153,6 +173,8 @@ func TestHelpCommandHasDescription(t *testing.T) {
 }
 
 func TestHelpCommandRejectsUnknownCommand(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp", BuiltinHelp)
 
@@ -166,6 +188,8 @@ func TestHelpCommandRejectsUnknownCommand(t *testing.T) {
 }
 
 func TestHelpHandlerWithAmbiguousArgument(t *testing.T) {
+
+	t.Parallel()
 
 	s := NewServer("myapp", BuiltinHelp)
 
