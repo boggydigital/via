@@ -5,7 +5,9 @@ package via
 
 import (
 	"bytes"
+	"errors"
 	"log/slog"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -243,22 +245,22 @@ func TestServeDoesNotLogReturnedErrors(t *testing.T) {
 }
 
 // Finding 9 — ExitCode classifies by string prefix.
-// func TestExitCodeHandlerViaPrefixedErrorIsExitOne(t *testing.T) {
-//
-// 	s := NewServer("myapp")
-//
-// 	s.Cmd("cleanup", func(u *url.URL) error {
-// 		return errors.New("via: handler said something")
-// 	})
-//
-// 	err := s.Serve([]string{"cleanup"})
-//
-// 	if err == nil {
-// 		t.Fatal("expected an error, got nil")
-// 	}
-//
-// 	equalValues(t, ExitCode(err), 1)
-// }
+func TestExitCodeHandlerViaPrefixedErrorIsExitOne(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", func(u *url.URL) error {
+		return errors.New("via: handler said something")
+	})
+
+	err := s.Serve([]string{"cleanup"})
+
+	if err == nil {
+		t.Fatal("expected an error, got nil")
+	}
+
+	equalValues(t, ExitCode(err), 1)
+}
 
 // Finding 10 — multiple values are still joined with a comma.
 // func TestMultipleValuesAreNotCommaJoined(t *testing.T) {

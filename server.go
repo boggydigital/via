@@ -407,11 +407,11 @@ func (s *Server) verify() error {
 
 // Serve parses args, builds the URL, and calls the command handler.
 // Usage errors print the app help to stderr before returning the error.
-// Exit code 1 on any error.
+// Returns a via error (exit 2) for parse and definition errors, or the handler error (exit 1).
 func (s *Server) Serve(args []string) error {
 
 	if err := s.verify(); err != nil {
-		return err
+		return newViaError(err)
 	}
 
 	p := newParser(s)
@@ -441,7 +441,7 @@ func (s *Server) Serve(args []string) error {
 			slog.Debug("via: parse failed", "err", err)
 		}
 
-		return err
+		return newViaError(err)
 	}
 
 	command := s.commandByVerb(req.command)
@@ -450,7 +450,7 @@ func (s *Server) Serve(args []string) error {
 		if err := s.printAppHelp(s.errOut); err != nil {
 			slog.Error("via: help output failed", "err", err)
 		}
-		return ErrCommandUnknown
+		return newViaError(ErrCommandUnknown)
 	}
 
 	u := req.Url()

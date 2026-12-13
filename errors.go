@@ -172,15 +172,27 @@ func ErrCommandHandlerMissing(command string) error {
 	return errors.New("via: no handler for command: " + strconv.Quote(command))
 }
 
+// viaError wraps a via-package error so ExitCode can tell it apart from a
+// handler error.
+type viaError struct{ err error }
+
+func (e *viaError) Error() string { return e.err.Error() }
+
+func (e *viaError) Unwrap() error { return e.err }
+
+func newViaError(err error) error { return &viaError{err} }
+
 // ExitCode returns the process exit code for an error.
-// nil → 0, a via error (message starts with "via: ") → 2, anything else → 1.
+// nil → 0, a via error → 2, anything else → 1.
 func ExitCode(err error) int {
 
 	if err == nil {
 		return 0
 	}
 
-	if strings.HasPrefix(err.Error(), "via: ") {
+	var viaErr *viaError
+
+	if errors.As(err, &viaErr) {
 		return 2
 	}
 

@@ -12,9 +12,9 @@ func TestExitCodeNil(t *testing.T) {
 
 func TestExitCodeViaError(t *testing.T) {
 
-	equalValues(t, ExitCode(ErrArgsMissing), 2)
+	equalValues(t, ExitCode(newViaError(ErrArgsMissing)), 2)
 
-	equalValues(t, ExitCode(ErrCommandUnknown), 2)
+	equalValues(t, ExitCode(newViaError(ErrCommandUnknown)), 2)
 }
 
 func TestExitCodePlainError(t *testing.T) {
