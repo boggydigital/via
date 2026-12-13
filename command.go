@@ -9,13 +9,14 @@ import (
 type Handler func(u *url.URL) error
 
 type Command struct {
-	name        string
-	handler     Handler
-	isDefault   bool
-	description string
-	parameters  []*parameter
-	aliases     []string
-	errs        []error
+	name                string
+	handler             Handler
+	isDefault           bool
+	description         string
+	parameters          []*parameter
+	aliases             []string
+	errs                []error
+	pendingDescriptions map[string]string
 }
 
 // Param adds a parameter and returns the command for chaining.
@@ -61,9 +62,14 @@ func (c *Command) Describe(commandDescription string, parameterDescriptions map[
 	for name, description := range parameterDescriptions {
 		if p := c.matchParameter(name); p != nil {
 			p.description = description
-		} else {
-			c.errs = append(c.errs, ErrParameterUnknown(name))
+			continue
 		}
+
+		// Defer validation to verify() — the parameter may be added after Describe.
+		if c.pendingDescriptions == nil {
+			c.pendingDescriptions = make(map[string]string)
+		}
+		c.pendingDescriptions[name] = description
 	}
 
 	return c

@@ -79,79 +79,79 @@ func TestHyphenatedParameterEnvKeyIsShellSafe(t *testing.T) {
 }
 
 // Finding 6 — Describe depends on call order and reports errors in random order.
-// func TestDescribeBeforeParamDoesNotError(t *testing.T) {
-//
-// 	s := NewServer("myapp")
-//
-// 	c := s.Cmd("cleanup", noopHandler)
-//
-// 	c.Describe("", map[string]string{"x": "the x"})
-//
-// 	c.Param("x", OptMultiple)
-//
-// 	err := s.verify()
-//
-// 	hasError(t, err, false)
-//
-// 	var out strings.Builder
-// 	err = s.printCommandHelp(c, &out)
-//
-// 	hasError(t, err, false)
-//
-// 	equalValues(t, strings.Contains(out.String(), "the x"), true)
-// }
-//
-// func TestDescribeUnknownKeysAreReportedInSortedOrder(t *testing.T) {
-//
-// 	s := NewServer("myapp")
-//
-// 	c := s.Cmd("cleanup", noopHandler)
-//
-// 	c.Describe("", map[string]string{
-// 		"g": "1",
-// 		"b": "2",
-// 		"e": "3",
-// 		"a": "4",
-// 		"d": "5",
-// 		"c": "6",
-// 		"f": "7",
-// 	})
-//
-// 	err := s.verify()
-//
-// 	if err == nil {
-// 		t.Fatal("expected an error, got nil")
-// 	}
-//
-// 	msg := err.Error()
-//
-// 	aIdx := strings.Index(msg, ""a"")
-// 	bIdx := strings.Index(msg, ""b"")
-// 	cIdx := strings.Index(msg, ""c"")
-// 	dIdx := strings.Index(msg, ""d"")
-// 	eIdx := strings.Index(msg, ""e"")
-// 	fIdx := strings.Index(msg, ""f"")
-// 	gIdx := strings.Index(msg, ""g"")
-//
-// 	equalValues(t, aIdx >= 0 && aIdx < bIdx && bIdx < cIdx && cIdx < dIdx && dIdx < eIdx && eIdx < fIdx && fIdx < gIdx, true)
-// }
-//
-// func TestDescribeUnknownParameterErrorNamesTheCommand(t *testing.T) {
-//
-// 	s := NewServer("myapp")
-//
-// 	c := s.Cmd("cleanup", noopHandler)
-//
-// 	c.Describe("", map[string]string{"alll": "the alll"})
-//
-// 	err := s.verify()
-//
-// 	if err == nil {
-// 		t.Fatal("expected an error, got nil")
-// 	}
-//
-// 	equalValues(t, strings.Contains(err.Error(), "cleanup"), true)
-// }
+func TestDescribeBeforeParamDoesNotError(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", noopHandler)
+
+	c.Describe("", map[string]string{"x": "the x"})
+
+	c.Param("x", OptMultiple)
+
+	err := s.verify()
+
+	hasError(t, err, false)
+
+	var out strings.Builder
+	err = s.printCommandHelp(c, &out)
+
+	hasError(t, err, false)
+
+	equalValues(t, strings.Contains(out.String(), "the x"), true)
+}
+
+func TestDescribeUnknownKeysAreReportedInSortedOrder(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", noopHandler)
+
+	c.Describe("", map[string]string{
+		"g": "1",
+		"b": "2",
+		"e": "3",
+		"a": "4",
+		"d": "5",
+		"c": "6",
+		"f": "7",
+	})
+
+	err := s.verify()
+
+	if err == nil {
+		t.Fatal("expected an error, got nil")
+	}
+
+	msg := err.Error()
+
+	aIdx := strings.Index(msg, ""a"")
+	bIdx := strings.Index(msg, ""b"")
+	cIdx := strings.Index(msg, ""c"")
+	dIdx := strings.Index(msg, ""d"")
+	eIdx := strings.Index(msg, ""e"")
+	fIdx := strings.Index(msg, ""f"")
+	gIdx := strings.Index(msg, ""g"")
+
+	equalValues(t, aIdx >= 0 && aIdx < bIdx && bIdx < cIdx && cIdx < dIdx && dIdx < eIdx && eIdx < fIdx && fIdx < gIdx, true)
+}
+
+func TestDescribeUnknownParameterErrorNamesTheCommand(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", noopHandler)
+
+	c.Describe("", map[string]string{"alll": "the alll"})
+
+	err := s.verify()
+
+	if err == nil {
+		t.Fatal("expected an error, got nil")
+	}
+
+	equalValues(t, strings.Contains(err.Error(), "cleanup"), true)
+}
 
 // Finding 7 — parameter names and options are barely validated.
 // func TestParamRejectsDashPrefixedName(t *testing.T) {

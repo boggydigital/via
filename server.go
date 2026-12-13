@@ -370,6 +370,26 @@ func (s *Server) verify() error {
 		for _, p := range c.parameters {
 			errs = append(errs, p.errs...)
 		}
+
+		// Apply deferred parameter descriptions — the parameter may have been
+		// added after Describe. Sort the keys for deterministic error order.
+		if len(c.pendingDescriptions) > 0 {
+			keys := make([]string, 0, len(c.pendingDescriptions))
+			for name := range c.pendingDescriptions {
+				keys = append(keys, name)
+			}
+			sort.Strings(keys)
+
+			for _, name := range keys {
+				description := c.pendingDescriptions[name]
+				if p := c.matchParameter(name); p != nil {
+					p.description = description
+					delete(c.pendingDescriptions, name)
+					continue
+				}
+				errs = append(errs, ErrParameterUnknown(c.name, name))
+			}
+		}
 	}
 
 	errs = append(errs, s.validate()...)

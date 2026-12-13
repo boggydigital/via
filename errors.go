@@ -56,8 +56,8 @@ func ErrParameterNameDuplicate(name string) error {
 }
 
 // ErrParameterUnknown reports an unknown parameter.
-func ErrParameterUnknown(name string) error {
-	return errors.New("via: unknown parameter: " + strconv.Quote(name))
+func ErrParameterUnknown(command, name string) error {
+	return fmt.Errorf("via: %s: description for unknown parameter %q", command, name)
 }
 
 // ErrValContainsComma reports a val that contains a comma.
