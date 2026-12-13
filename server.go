@@ -261,6 +261,22 @@ func (s *Server) validate() []error {
 	var errs []error
 	var defaults []*Command
 
+	// Check all names (verbs plus aliases) so registration order doesn't matter.
+	seen := make(map[string]bool, len(s.commands)*2)
+
+	for _, c := range s.commands {
+		for _, name := range append([]string{c.name}, c.aliases...) {
+			if seen[name] {
+				if name == c.name {
+					errs = append(errs, ErrCommandVerbDuplicate(name))
+				} else {
+					errs = append(errs, ErrAliasDuplicate(name))
+				}
+			}
+			seen[name] = true
+		}
+	}
+
 	for _, c := range s.commands {
 		if c.isDefault {
 			defaults = append(defaults, c)
