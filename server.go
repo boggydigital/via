@@ -171,30 +171,50 @@ func (s *Server) suggestCommand(token string) string {
 // or (nil, error) if ambiguous.
 func (s *Server) matchCommand(prefix string) (*Command, error) {
 
-	commands := s.commands
-	names := make([]string, 0, len(commands))
-	nameToCmd := make(map[string]*Command, len(commands))
+	lower := strings.ToLower(prefix)
 
-	for _, c := range commands {
-		names = append(names, c.name)
-		nameToCmd[c.name] = c
+	// exact match on verb or alias wins
+	for _, c := range s.commands {
+		if strings.ToLower(c.name) == lower {
+			return c, nil
+		}
 		for _, a := range c.aliases {
-			names = append(names, a)
-			nameToCmd[a] = c
+			if strings.ToLower(a) == lower {
+				return c, nil
+			}
 		}
 	}
 
-	name, err := uniquePrefix(names, prefix, "command")
+	// prefix match — collapse matches to distinct commands
+	seen := make(map[*Command]bool, len(s.commands))
 
-	if err != nil {
+	for _, c := range s.commands {
+		if strings.HasPrefix(strings.ToLower(c.name), lower) {
+			seen[c] = true
+		}
+		for _, a := range c.aliases {
+			if strings.HasPrefix(strings.ToLower(a), lower) {
+				seen[c] = true
+			}
+		}
+	}
+
+	count := 0
+	var matched *Command
+
+	for c := range seen {
+		count++
+		matched = c
+	}
+
+	switch count {
+	case 0:
+		return nil, nil
+	case 1:
+		return matched, nil
+	default:
 		return nil, ErrMatchAmbiguous("command", prefix, s.ambiguousCandidates(prefix)...)
 	}
-
-	if name == "" {
-		return nil, nil
-	}
-
-	return nameToCmd[name], nil
 }
 
 // ambiguousCandidates returns the sorted distinct verbs of the commands whose

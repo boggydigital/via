@@ -55,22 +55,22 @@ func TestAliasShadowedByLaterVerbIsError(t *testing.T) {
 }
 
 // Finding 4 — a command and its own alias block unique-prefix matching.
-// func TestPrefixMatchingWithAliasOfSameCommandDoesNotError(t *testing.T) {
-//
-// 	s := NewServer("myapp")
-//
-// 	s.Cmd("remove", noopHandler)
-//
-// 	s.Alias("remove", "rm")
-//
-// 	command, err := s.matchCommand("r")
-//
-// 	if err != nil {
-// 		t.Fatal("expected no error, got", err)
-// 	}
-//
-// 	equalValues(t, command.name, "remove")
-// }
+func TestPrefixMatchingWithAliasOfSameCommandDoesNotError(t *testing.T) {
+
+	s := NewServer("myapp")
+
+	s.Cmd("remove", noopHandler)
+
+	s.Alias("remove", "rm")
+
+	command, err := s.matchCommand("r")
+
+	if err != nil {
+		t.Fatal("expected no error, got", err)
+	}
+
+	equalValues(t, command.name, "remove")
+}
 
 // Finding 5 — env variable names for hyphenated parameters can't be set from a shell.
 // func TestHyphenatedParameterEnvKeyIsShellSafe(t *testing.T) {
