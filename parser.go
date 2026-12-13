@@ -66,15 +66,9 @@ func newParser(server *Server) *parser {
 func (p *parser) parse(args []string) (*request, error) {
 
 	tokens := make([]string, 0, len(args))
+	tokens = append(tokens, args...)
 
-	for _, arg := range args {
-		if strings.TrimSpace(arg) == "" {
-			continue
-		}
-		tokens = append(tokens, arg)
-	}
-
-	if len(tokens) == 0 {
+	if len(tokens) == 0 || strings.TrimSpace(tokens[0]) == "" {
 		return nil, ErrArgsMissing
 	}
 
@@ -223,6 +217,10 @@ func (p *parser) activeParameter(token string) (*parameter, error) {
 // Fixed-value parameters are validated against their values and the raw
 // token is replaced with the canonical value.
 func (p *parser) consumeValue(active *parameter, raw string) error {
+
+	if strings.TrimSpace(raw) == "" {
+		return ErrValEmpty
+	}
 
 	if active.isFlag() {
 		return ErrFlagTakesNoVal(active.name)

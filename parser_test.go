@@ -36,19 +36,6 @@ func TestParseCommandOnly(t *testing.T) {
 	equalValues(t, request.command, "cleanup")
 }
 
-func TestParseSkipsEmptyArgs(t *testing.T) {
-
-	s := makeParserServer(t)
-
-	request, err := newParser(s).parse([]string{"cleanup", "", "  ", "--id", "1"})
-
-	hasError(t, err, false)
-
-	equalValues(t, request.command, "cleanup")
-
-	deepEqual(t, request.arguments["id"], []string{"1"})
-}
-
 func TestParseCommandWithPrefix(t *testing.T) {
 
 	s := makeParserServer(t)
