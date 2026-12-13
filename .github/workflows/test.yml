@@ -1,0 +1,23 @@
+on: [push, pull_request]
+name: Test
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+    - name: Setup Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+    - name: Get dependencies
+      run: go get -t ./...
+    - name: Vet
+      run: go vet ./...
+    - name: Test
+      run: go test -race -shuffle=on -cover . -v
