@@ -104,8 +104,8 @@ func renderOpts(opts Opt) string {
 		names = append(names, "OptUnknown")
 	}
 
-	if opts&^defined != 0 {
-		names = append(names, fmt.Sprintf("undefined bits 0x%x", opts&^defined))
+	if opts&^defined&^OptUnknown != 0 {
+		names = append(names, fmt.Sprintf("undefined bits 0x%x", opts&^defined&^OptUnknown))
 	}
 
 	return strings.Join(names, "|")
