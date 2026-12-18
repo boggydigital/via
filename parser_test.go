@@ -283,6 +283,62 @@ func TestParseFirstValueDefaultMatchesExplicitlyProvidedInt(t *testing.T) {
 	deepEqual(t, request.arguments["n"], []string{"7"})
 }
 
+func TestParseEntryPointFlagPrefixMatch(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp", BuiltinHelp)
+
+	request, err := newParser(s).parse([]string{"-h"})
+
+	hasError(t, err, false)
+
+	equalValues(t, request.command, "help")
+}
+
+func TestParseEntryPointFlagAmbiguous(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("backup", nil)
+
+	c2 := s.Cmd("bucket", nil)
+
+	s.addGlobalFlag(c)
+
+	s.addGlobalFlag(c2)
+
+	_, err := newParser(s).parse([]string{"-b"})
+
+	hasError(t, err, true)
+}
+
+func TestStrictServerRejectsFlagPrefixMatch(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewStrictServer("myapp", BuiltinHelp)
+
+	_, err := newParser(s).parse([]string{"-h"})
+
+	hasError(t, err, true)
+}
+
+func TestStrictServerMatchesExactFlag(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewStrictServer("myapp", BuiltinHelp)
+
+	request, err := newParser(s).parse([]string{"-help"})
+
+	hasError(t, err, false)
+
+	equalValues(t, request.command, "help")
+}
+
 func TestParseDefaultCommand(t *testing.T) {
 
 	t.Parallel()

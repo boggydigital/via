@@ -14,7 +14,8 @@
 // the same token. The token is split on the first "=".
 //
 // The entry-point flag "-<command>" invokes a built-in command — the flag
-// is the command name itself, dash-prefixed.
+// is the command name itself, dash-prefixed. The flag follows the same prefix
+// rules as commands: exact > unique prefix match, case-insensitive.
 //
 // Strict mode: NewStrictServer creates a server that matches exactly — no
 // prefix matching, case-insensitive. Use it when the user's input must match

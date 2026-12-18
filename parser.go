@@ -120,7 +120,12 @@ func (p *parser) parseCommand(token string) (bool, error) {
 
 		name := strings.TrimLeft(token, "-")
 
-		if command, ok := p.server.flags[strings.ToLower(name)]; ok {
+		command, err := p.server.matchFlag(name)
+		if err != nil {
+			return false, err
+		}
+
+		if command != nil {
 			p.command = command
 			p.request.command = command.name
 
