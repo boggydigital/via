@@ -17,7 +17,7 @@ type request struct {
 // Url builds the cli:// URL for the request.
 // Scheme cli, host via, path = command, query = arguments.
 // Flags and empty values are encoded as "true".
-// Multiple values are comma-joined.
+// Multiple values repeat the key.
 // Query keys are sorted for deterministic output.
 func (r *request) Url() *url.URL {
 
