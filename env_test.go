@@ -540,3 +540,18 @@ func TestReadEnvArgsFlagRejectsUnrecognizedValue(t *testing.T) {
 		hasError(t, err, true)
 	}
 }
+
+func TestReadEnvArgsNoCommand(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	request := &request{arguments: make(map[string][]string)}
+
+	request.command = "nonexistent"
+
+	err := readEnvArgs(s, request)
+
+	hasError(t, err, false)
+}

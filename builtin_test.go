@@ -240,3 +240,18 @@ func TestVersionLineWithRevisionPresent(t *testing.T) {
 		equalValues(t, strings.Contains(line, "("+rev+")"), true)
 	}
 }
+
+func TestVersionLineWithoutVersion(t *testing.T) {
+
+	old := Version
+
+	Version = ""
+
+	defer func() { Version = old }()
+
+	line := versionLine("myapp")
+
+	equalValues(t, strings.Contains(line, "myapp"), true)
+
+	equalValues(t, strings.Contains(line, "v1.4.2"), false)
+}

@@ -2,6 +2,7 @@ package via
 
 import (
 	"errors"
+	"io"
 	"strings"
 	"testing"
 )
@@ -12,7 +13,9 @@ func makeParserServer(t *testing.T) *Server {
 
 	s := NewServer("myapp")
 
-	c := s.Cmd("cleanup", nil)
+	s.getenv = getenvFromMap(map[string]string{})
+
+	c := s.Cmd("cleanup", noopHandler)
 
 	c.Param("id", OptDefaultArg, OptMultiple)
 
@@ -23,6 +26,8 @@ func makeParserServer(t *testing.T) *Server {
 	c.Param("no-patches", OptEnv, OptFlag)
 
 	c.Param("all", OptFlag)
+
+	c.Param("name")
 
 	return s
 }
@@ -1196,6 +1201,9 @@ func FuzzParse(f *testing.F) {
 	f.Add("cleanup\n-slug\na")
 	f.Add("cleanup\n")
 	f.Add("cleanup\n \n")
+	f.Add("cleanup\n--all")
+	f.Add("cleanup\n--slug=a")
+	f.Add("cleanup\n--slug=")
 
 	f.Fuzz(func(t *testing.T, input string) {
 
@@ -1221,16 +1229,45 @@ func FuzzParse(f *testing.F) {
 		for name, values := range req.arguments {
 			got := u.Query()[name]
 
-			if len(got) != len(values) {
-				t.Fatalf("argument %q: expected %d values, got %d", name, len(values), len(got))
+			want := values
+			if len(want) == 0 {
+				want = []string{"true"}
 			}
 
-			for i, value := range values {
+			if len(got) != len(want) {
+				t.Fatalf("argument %q: expected %d values, got %d", name, len(want), len(got))
+			}
+
+			for i, value := range want {
 				if got[i] != value {
 					t.Fatalf("argument %q: expected value %q, got %q", name, value, got[i])
 				}
 			}
 		}
+
+		// the fixed-value os parameter holds only known values
+		for _, value := range req.arguments["os"] {
+			if value != "Windows" && value != "macOS" && value != "Linux" {
+				t.Fatalf("os: unexpected value %q", value)
+			}
+		}
+
+		// a non-multiple parameter never holds more than one value
+		for _, param := range s.commandByVerb("cleanup").parameters {
+			if param.isFlag() || param.allowsMultipleValues() {
+				continue
+			}
+			if len(req.arguments[param.name]) > 1 {
+				t.Fatalf("parameter %q: expected at most one value, got %d", param.name, len(req.arguments[param.name]))
+			}
+		}
+
+		// Serve (not just the parser) doesn't panic
+		s.out = io.Discard
+
+		s.errOut = io.Discard
+
+		_ = s.Serve(argv)
 	})
 }
 
