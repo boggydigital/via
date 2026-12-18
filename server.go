@@ -398,7 +398,7 @@ func (s *Server) verify() error {
 
 	if len(errs) > 0 {
 		err := errors.Join(errs...)
-		slog.Error("via: invalid definitions", "err", err)
+		slog.Debug("via: invalid definitions", "err", err)
 		return err
 	}
 
@@ -421,7 +421,7 @@ func (s *Server) Serve(args []string) error {
 
 	if err != nil {
 		if errors.Is(err, ErrArgsMissing) || errors.Is(err, ErrCommandUnknown) {
-			slog.Warn("via: usage", "err", err)
+			slog.Debug("via: usage", "err", err)
 
 			for _, arg := range args {
 				token := strings.TrimSpace(arg)
