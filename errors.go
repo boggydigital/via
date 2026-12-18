@@ -141,6 +141,11 @@ func ErrArgsExclusive(names ...string) error {
 	return fmt.Errorf("via: exclusive args %s — only one may be present", strings.Join(names, ", "))
 }
 
+// ErrEnvCollision reports two parameters sharing an environment variable.
+func ErrEnvCollision(command, a, b, envKey string) error {
+	return fmt.Errorf("via: %s: parameters %q and %q share env var %s", command, a, b, envKey)
+}
+
 // ErrEnvValInvalid reports an invalid val from an environment variable.
 func ErrEnvValInvalid(val, param, envKey string) error {
 	return fmt.Errorf("via: invalid val %q for %s (from env %s)", val, param, envKey)

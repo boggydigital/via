@@ -594,6 +594,42 @@ func TestVerifyMissingHandlerIsError(t *testing.T) {
 	hasError(t, err, true)
 }
 
+func TestVerifyRejectsEnvCollision(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", noopHandler)
+
+	c.Param("lang-code", OptEnv)
+
+	c.Param("lang_code", OptEnv)
+
+	err := s.verify()
+
+	hasError(t, err, true)
+
+	equalValues(t, strings.Contains(err.Error(), "share env var"), true)
+}
+
+func TestVerifyAcceptsDistinctEnvKeys(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", noopHandler)
+
+	c.Param("lang-code", OptEnv)
+
+	c.Param("download-types", OptEnv)
+
+	err := s.verify()
+
+	hasError(t, err, false)
+}
+
 func makeServeServer(t *testing.T, handler Handler) *Server {
 
 	t.Helper()

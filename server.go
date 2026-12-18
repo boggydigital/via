@@ -358,6 +358,21 @@ func (s *Server) verify() error {
 			errs = append(errs, p.errs...)
 		}
 
+		// Report parameters that read the same environment variable.
+		seen := make(map[string]*parameter)
+
+		for _, p := range c.parameters {
+			if !p.supportsEnvValues() {
+				continue
+			}
+			envKey := argEnv(s.appName, c.name, p.name)
+			if prev, ok := seen[envKey]; ok {
+				errs = append(errs, ErrEnvCollision(c.name, prev.name, p.name, envKey))
+			} else {
+				seen[envKey] = p
+			}
+		}
+
 		// Apply deferred parameter descriptions — the parameter may have been
 		// added after Describe. Sort the keys for deterministic error order.
 		if len(c.pendingDescriptions) > 0 {
