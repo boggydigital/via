@@ -277,7 +277,7 @@ func (p *parser) consumeValue(active *parameter, raw string) error {
 	}
 
 	if len(active.values) > 0 {
-		name, err := uniquePrefix(active.values, raw, "value")
+		name, err := p.server.uniquePrefix(active.values, raw, "value")
 		if err != nil {
 			return err
 		}

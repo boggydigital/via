@@ -140,6 +140,115 @@ func TestParseEntryPointFlagLoneDashFallsThrough(t *testing.T) {
 	hasError(t, err, true)
 }
 
+func TestStrictServerMatchesExactCommand(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewStrictServer("myapp")
+
+	s.Cmd("cleanup", nil)
+
+	request, err := newParser(s).parse([]string{"cleanup"})
+
+	hasError(t, err, false)
+
+	equalValues(t, request.command, "cleanup")
+}
+
+func TestStrictServerRejectsPrefixCommandMatch(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewStrictServer("myapp")
+
+	s.Cmd("cleanup", nil)
+
+	_, err := newParser(s).parse([]string{"cl"})
+
+	hasError(t, err, true)
+}
+
+func TestStrictServerMatchesExactParameterMatch(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewStrictServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("slug")
+
+	request, err := newParser(s).parse([]string{"cleanup", "--slug", "a"})
+
+	hasError(t, err, false)
+
+	deepEqual(t, request.arguments["slug"], []string{"a"})
+}
+
+func TestStrictServerRejectsPrefixParameterMatch(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewStrictServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("slug")
+
+	_, err := newParser(s).parse([]string{"cleanup", "--sla", "a"})
+
+	hasError(t, err, true)
+}
+
+func TestStrictServerMatchesExactValueMatch(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewStrictServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("os", Values("Windows", "macOS", "Linux"))
+
+	request, err := newParser(s).parse([]string{"cleanup", "--os", "Windows"})
+
+	hasError(t, err, false)
+
+	deepEqual(t, request.arguments["os"], []string{"Windows"})
+}
+
+func TestStrictServerRejectsPrefixValueMatch(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewStrictServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("os", Values("Windows", "macOS", "Linux"))
+
+	_, err := newParser(s).parse([]string{"cleanup", "--os", "Win"})
+
+	hasError(t, err, true)
+}
+
+func TestStrictServerRejectsPrefixValueMatchInEnv(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewStrictServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "win"})
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("os", OptEnv, Values("Windows", "macOS", "Linux"))
+
+	_, err := newParser(s).parse([]string{"cleanup"})
+
+	hasError(t, err, true)
+}
+
 func TestParseDefaultCommand(t *testing.T) {
 
 	t.Parallel()

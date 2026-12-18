@@ -105,7 +105,7 @@ func readEnvArgs(server *Server, req *request) error {
 		for _, v := range values {
 
 			if len(param.values) > 0 {
-				name, err := uniquePrefix(param.values, v, "value")
+				name, err := server.uniquePrefix(param.values, v, "value")
 				if err != nil {
 					return ErrEnvValAmbiguous(v, param.name, envKey, err)
 				}

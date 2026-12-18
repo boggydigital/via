@@ -21,21 +21,26 @@ func suggestionThreshold(token string) int {
 
 // uniquePrefix finds the unique item whose name matches prefix.
 // Exact match wins; then unique prefix match. Case-insensitive.
+// In strict mode, exact match only.
 // Returns (name, nil) if matched, ("", nil) if no match,
 // or ("", error) if ambiguous.
-func uniquePrefix(items []string, prefix, kind string) (string, error) {
+func (s *Server) uniquePrefix(items []string, prefix, kind string) (string, error) {
 
-	prefix = strings.ToLower(prefix)
+	lower := strings.ToLower(prefix)
 
 	for _, item := range items {
-		if strings.ToLower(item) == prefix {
+		if strings.ToLower(item) == lower {
 			return item, nil
 		}
 	}
 
+	if s.strict {
+		return "", nil
+	}
+
 	var matches []string
 	for _, item := range items {
-		if strings.HasPrefix(strings.ToLower(item), prefix) {
+		if strings.HasPrefix(strings.ToLower(item), lower) {
 			matches = append(matches, item)
 		}
 

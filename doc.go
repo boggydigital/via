@@ -16,6 +16,10 @@
 // The entry-point flag "-<command>" invokes a built-in command — the flag
 // is the command name itself, dash-prefixed.
 //
+// Strict mode: NewStrictServer creates a server that matches exactly — no
+// prefix matching, case-insensitive. Use it when the user's input must match
+// the command, parameter, or value exactly.
+//
 // Logging: via logs at standard slog levels — Debug for lifecycle and
 // per-operation detail, Warn for usage-level problems, and Error for
 // failures — through the default slog logger. via never configures or

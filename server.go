@@ -19,6 +19,7 @@ type Server struct {
 	errOut   io.Writer
 	getenv   func(string) string
 	flags    map[string]*Command
+	strict   bool
 }
 
 // NewServer creates a new server.
@@ -45,6 +46,17 @@ func NewServer(appName string, names ...BuiltinCommand) *Server {
 	}
 
 	slog.Debug("via: server created", "app", s.appName)
+
+	return s
+}
+
+// NewStrictServer creates a strict server — exact matching everywhere, with
+// no prefix matching. Case-insensitive.
+func NewStrictServer(appName string, names ...BuiltinCommand) *Server {
+
+	s := NewServer(appName, names...)
+
+	s.strict = true
 
 	return s
 }
@@ -186,6 +198,7 @@ func (s *Server) suggestCommand(token string) string {
 
 // matchCommand matches the command against the prefix.
 // Matches command verbs and aliases. Exact > unique prefix match, case-insensitive.
+// In strict mode, exact match only.
 // Returns (command, nil) if matched, (nil, nil) if no match,
 // or (nil, error) if ambiguous.
 func (s *Server) matchCommand(prefix string) (*Command, error) {
@@ -202,6 +215,10 @@ func (s *Server) matchCommand(prefix string) (*Command, error) {
 				return c, nil
 			}
 		}
+	}
+
+	if s.strict {
+		return nil, nil
 	}
 
 	// prefix match — collapse matches to distinct commands
@@ -269,6 +286,7 @@ func (s *Server) ambiguousCandidates(prefix string) []string {
 
 // matchParameter matches the parameter against the prefix.
 // Exact > unique prefix match, case-insensitive.
+// In strict mode, exact match only.
 // Returns (parameter, nil) if matched, (nil, nil) if no match,
 // or (nil, error) if ambiguous.
 func (s *Server) matchParameter(command *Command, prefix string) (*parameter, error) {
@@ -279,7 +297,7 @@ func (s *Server) matchParameter(command *Command, prefix string) (*parameter, er
 		names = append(names, p.name)
 	}
 
-	name, err := uniquePrefix(names, prefix, "parameter")
+	name, err := s.uniquePrefix(names, prefix, "parameter")
 	if err != nil {
 		return nil, err
 	}
