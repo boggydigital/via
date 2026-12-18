@@ -11,13 +11,15 @@ func TestParamAddsParameter(t *testing.T) {
 
 	c := &Command{name: "cleanup"}
 
-	c.Param("id", OptDefaultArg|OptMultiple)
+	c.Param("id", OptDefaultArg, OptMultiple)
 
 	p := c.matchParameter("id")
 
 	equalValues(t, p.name, "id")
 
-	equalValues(t, p.opts, OptDefaultArg|OptMultiple)
+	equalValues(t, p.hasOption(OptDefaultArg), true)
+
+	equalValues(t, p.hasOption(OptMultiple), true)
 
 	equalValues(t, len(c.parameters), 1)
 }
@@ -28,7 +30,7 @@ func TestParamRejectsEmptyName(t *testing.T) {
 
 	c := &Command{name: "cleanup"}
 
-	c.Param("", 0)
+	c.Param("")
 
 	equalValues(t, len(c.errs), 1)
 
@@ -41,7 +43,7 @@ func TestParamRejectsWhitespaceName(t *testing.T) {
 
 	c := &Command{name: "cleanup"}
 
-	c.Param("   ", 0)
+	c.Param("   ")
 
 	equalValues(t, len(c.errs), 1)
 
@@ -54,9 +56,9 @@ func TestParamRejectsDuplicateName(t *testing.T) {
 
 	c := &Command{name: "cleanup"}
 
-	c.Param("id", 0)
+	c.Param("id")
 
-	c.Param("id", 0)
+	c.Param("id")
 
 	equalValues(t, len(c.errs), 1)
 
@@ -69,7 +71,7 @@ func TestParamDoesNotAppendEmptyName(t *testing.T) {
 
 	c := &Command{name: "cleanup"}
 
-	c.Param("", 0)
+	c.Param("")
 
 	equalValues(t, len(c.parameters), 0)
 }
@@ -80,9 +82,9 @@ func TestParamDoesNotAppendDuplicateName(t *testing.T) {
 
 	c := &Command{name: "cleanup"}
 
-	c.Param("id", 0)
+	c.Param("id")
 
-	c.Param("id", 0)
+	c.Param("id")
 
 	equalValues(t, len(c.parameters), 1)
 }
@@ -93,7 +95,7 @@ func TestParamStripsName(t *testing.T) {
 
 	c := &Command{name: "cleanup"}
 
-	c.Param("  id  ", 0)
+	c.Param("  id  ")
 
 	p := c.matchParameter("id")
 
@@ -106,7 +108,7 @@ func TestParamSetsValues(t *testing.T) {
 
 	c := &Command{name: "cleanup"}
 
-	c.Param("os", OptMultiple, "Windows", "macOS", "Linux")
+	c.Param("os", OptMultiple, Values("Windows", "macOS", "Linux"))
 
 	p := c.matchParameter("os")
 
@@ -119,7 +121,7 @@ func TestParamChains(t *testing.T) {
 
 	c := &Command{name: "cleanup"}
 
-	result := c.Param("id", 0).Param("slug", 0)
+	result := c.Param("id").Param("slug")
 
 	equalValues(t, result, c)
 
@@ -150,7 +152,7 @@ func TestMatchParameter(t *testing.T) {
 
 	c := &Command{name: "cleanup"}
 
-	c.Param("id", 0)
+	c.Param("id")
 
 	p := c.matchParameter("id")
 
@@ -198,39 +200,13 @@ func TestParamRejectsNameWithEquals(t *testing.T) {
 	hasError(t, err, true)
 }
 
-func TestParamRejectsOptUnknown(t *testing.T) {
-
-	t.Parallel()
-
-	s := NewServer("myapp")
-
-	s.Cmd("cleanup", noopHandler).Param("x", OptUnknown)
-
-	err := s.verify()
-
-	hasError(t, err, true)
-}
-
-func TestParamRejectsUndefinedOptionBits(t *testing.T) {
-
-	t.Parallel()
-
-	s := NewServer("myapp")
-
-	s.Cmd("cleanup", noopHandler).Param("x", 1<<40)
-
-	err := s.verify()
-
-	hasError(t, err, true)
-}
-
 func TestParamRejectsNonsenseCombination(t *testing.T) {
 
 	t.Parallel()
 
 	s := NewServer("myapp")
 
-	s.Cmd("cleanup", noopHandler).Param("x", OptFlag|OptMultiple)
+	s.Cmd("cleanup", noopHandler).Param("x", OptFlag, OptMultiple)
 
 	err := s.verify()
 

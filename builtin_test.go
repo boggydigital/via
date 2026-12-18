@@ -69,7 +69,7 @@ func TestHelpCommandPrintsCommandHelp(t *testing.T) {
 
 	c := s.Cmd("cleanup", noopHandler)
 
-	c.Param("id", OptDefaultArg|OptMultiple)
+	c.Param("id", OptDefaultArg, OptMultiple)
 
 	err := s.Serve([]string{"help", "cleanup"})
 

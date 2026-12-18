@@ -49,7 +49,7 @@ func TestReadEnvArgsFillsFromCommandScopedEnv(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("os", OptEnv, "Windows", "macOS", "Linux")
+	c.Param("os", OptEnv, Values("Windows", "macOS", "Linux"))
 
 	request := &request{arguments: make(map[string][]string)}
 
@@ -72,7 +72,7 @@ func TestReadEnvArgsFallsBackToCommandIndependentEnv(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("os", OptEnv, "Windows", "macOS", "Linux")
+	c.Param("os", OptEnv, Values("Windows", "macOS", "Linux"))
 
 	request := &request{arguments: make(map[string][]string)}
 
@@ -95,7 +95,7 @@ func TestReadEnvArgsCommandScopedWinsOverIndependent(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("os", OptEnv, "Windows", "macOS", "Linux")
+	c.Param("os", OptEnv, Values("Windows", "macOS", "Linux"))
 
 	request := &request{arguments: make(map[string][]string)}
 
@@ -118,7 +118,7 @@ func TestReadEnvArgsSkipsWhenUserProvidedValues(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("os", OptEnv, "Windows", "macOS", "Linux")
+	c.Param("os", OptEnv, Values("Windows", "macOS", "Linux"))
 
 	request := &request{arguments: make(map[string][]string)}
 
@@ -143,7 +143,7 @@ func TestReadEnvArgsSplitsMultipleValues(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("id", OptEnv|OptMultiple)
+	c.Param("id", OptEnv, OptMultiple)
 
 	request := &request{arguments: make(map[string][]string)}
 
@@ -166,7 +166,7 @@ func TestReadEnvArgsSingleValueNotSplit(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("os", OptEnv, "Windows", "macOS", "Linux")
+	c.Param("os", OptEnv, Values("Windows", "macOS", "Linux"))
 
 	request := &request{arguments: make(map[string][]string)}
 
@@ -189,7 +189,7 @@ func TestReadEnvArgsValidatesAgainstFixedSet(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("os", OptEnv, "Windows", "macOS", "Linux")
+	c.Param("os", OptEnv, Values("Windows", "macOS", "Linux"))
 
 	request := &request{arguments: make(map[string][]string)}
 
@@ -210,7 +210,7 @@ func TestReadEnvArgsPrefixMatchAgainstFixedSet(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("os", OptEnv, "Windows", "macOS", "Linux")
+	c.Param("os", OptEnv, Values("Windows", "macOS", "Linux"))
 
 	request := &request{arguments: make(map[string][]string)}
 
@@ -233,7 +233,7 @@ func TestReadEnvArgsAmbiguousValueIsError(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("os", OptEnv, "Windows", "Windows-Server")
+	c.Param("os", OptEnv, Values("Windows", "Windows-Server"))
 
 	request := &request{arguments: make(map[string][]string)}
 
@@ -254,7 +254,7 @@ func TestReadEnvArgsFlagPresenceFromEnv(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("all", OptEnv|OptFlag)
+	c.Param("all", OptEnv, OptFlag)
 
 	request := &request{arguments: make(map[string][]string)}
 
@@ -279,7 +279,7 @@ func TestReadEnvArgsFlagSkippedWhenUserProvided(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("all", OptEnv|OptFlag)
+	c.Param("all", OptEnv, OptFlag)
 
 	request := &request{arguments: make(map[string][]string)}
 
@@ -306,7 +306,7 @@ func TestReadEnvArgsFlagNotSetWhenEnvAbsent(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("all", OptEnv|OptFlag)
+	c.Param("all", OptEnv, OptFlag)
 
 	request := &request{arguments: make(map[string][]string)}
 
@@ -331,7 +331,7 @@ func TestReadEnvArgsFlagNotSetWhenEnvFalse(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("all", OptEnv|OptFlag)
+	c.Param("all", OptEnv, OptFlag)
 
 	request := &request{arguments: make(map[string][]string)}
 
@@ -356,7 +356,7 @@ func TestReadEnvArgsFlagNotSetWhenEnvZero(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("all", OptEnv|OptFlag)
+	c.Param("all", OptEnv, OptFlag)
 
 	request := &request{arguments: make(map[string][]string)}
 
@@ -381,7 +381,7 @@ func TestReadEnvArgsRejectsCommaInSingleValue(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("os", OptEnv, "Windows", "macOS", "Linux")
+	c.Param("os", OptEnv, Values("Windows", "macOS", "Linux"))
 
 	request := &request{arguments: make(map[string][]string)}
 
@@ -402,7 +402,7 @@ func TestReadEnvArgsIntValueAccepted(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("id", OptEnv|OptInt)
+	c.Param("id", OptEnv, OptInt)
 
 	request := &request{arguments: make(map[string][]string)}
 
@@ -425,7 +425,7 @@ func TestReadEnvArgsIntValueInvalid(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("id", OptEnv|OptInt)
+	c.Param("id", OptEnv, OptInt)
 
 	request := &request{arguments: make(map[string][]string)}
 
@@ -454,7 +454,7 @@ func TestReadEnvArgsFlagOnWithArbitraryValue(t *testing.T) {
 
 		c := s.Cmd("cleanup", nil)
 
-		c.Param("all", OptEnv|OptFlag)
+		c.Param("all", OptEnv, OptFlag)
 
 		request := &request{arguments: make(map[string][]string)}
 

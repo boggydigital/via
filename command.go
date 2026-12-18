@@ -21,8 +21,9 @@ type Command struct {
 
 // Param adds a parameter and returns the command for chaining.
 // Invalid names are recorded in the command's error list and the parameter
-// is not added; invalid values are recorded and surface from Serve().
-func (c *Command) Param(name string, opts Opt, values ...string) *Command {
+// is not added; invalid options and values are recorded on the parameter
+// and surface from Serve().
+func (c *Command) Param(name string, opts ...Opt) *Command {
 
 	name = strings.TrimSpace(name)
 
@@ -45,27 +46,7 @@ func (c *Command) Param(name string, opts Opt, values ...string) *Command {
 		return c
 	}
 
-	// Reject opts outside the defined mask — unknown options and undefined bits.
-	const definedOpts Opt = OptDefaultArg | OptMultiple | OptEnv | OptRequired | OptFlag | OptExclusive | OptFirstValDefault | OptDashVal | OptInt
-
-	if opts&^definedOpts != 0 {
-		c.errs = append(c.errs, ErrParameterOptionsInvalid(name, opts))
-		return c
-	}
-
-	// Reject nonsense combinations — a flag is presence-only and takes no values.
-	if opts&OptFlag != 0 && opts&(OptMultiple|OptFirstValDefault|OptInt|OptDashVal) != 0 {
-		c.errs = append(c.errs, ErrParameterOptionsInvalid(name, opts))
-		return c
-	}
-
-	param := &parameter{name: name, opts: opts, errs: make([]error, 0, 1)}
-
-	if len(values) > 0 {
-		param.setValues(values...)
-	}
-
-	c.parameters = append(c.parameters, param)
+	c.parameters = append(c.parameters, newParameter(name, opts...))
 
 	return c
 }

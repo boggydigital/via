@@ -365,9 +365,9 @@ func TestMatchParameterExact(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("id", 0)
+	c.Param("id")
 
-	c.Param("slug", 0)
+	c.Param("slug")
 
 	p, err := s.matchParameter(c, "id")
 
@@ -384,9 +384,9 @@ func TestMatchParameterUnique(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("id", 0)
+	c.Param("id")
 
-	c.Param("slug", 0)
+	c.Param("slug")
 
 	p, err := s.matchParameter(c, "s")
 
@@ -403,9 +403,9 @@ func TestMatchParameterAmbiguous(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("id", 0)
+	c.Param("id")
 
-	c.Param("id-all", 0)
+	c.Param("id-all")
 
 	p, err := s.matchParameter(c, "i")
 
@@ -422,9 +422,9 @@ func TestValidateValidServerHasNoErrors(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("id", OptDefaultArg|OptMultiple)
+	c.Param("id", OptDefaultArg, OptMultiple)
 
-	c.Param("os", OptMultiple|OptEnv, "Windows", "macOS", "Linux")
+	c.Param("os", OptMultiple, OptEnv, Values("Windows", "macOS", "Linux"))
 
 	equalValues(t, len(s.validate()), 0)
 }
@@ -469,11 +469,11 @@ func TestValidateDefaultArgumentCannotBeAFlag(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("id", OptDefaultArg|OptFlag)
+	c.Param("id", OptDefaultArg, OptFlag)
 
-	errs := s.validate()
+	p := c.matchParameter("id")
 
-	equalValues(t, len(errs), 1)
+	equalValues(t, len(p.errs), 1)
 }
 
 func TestValidateFirstValueIsDefaultRequiresValues(t *testing.T) {
@@ -486,9 +486,9 @@ func TestValidateFirstValueIsDefaultRequiresValues(t *testing.T) {
 
 	c.Param("os", OptFirstValDefault)
 
-	errs := s.validate()
+	p := c.matchParameter("os")
 
-	equalValues(t, len(errs), 1)
+	equalValues(t, len(p.errs), 1)
 }
 
 func TestValidateFirstValueIsDefaultWithValuesIsValid(t *testing.T) {
@@ -499,7 +499,7 @@ func TestValidateFirstValueIsDefaultWithValuesIsValid(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("os", OptFirstValDefault, "Windows", "macOS")
+	c.Param("os", OptFirstValDefault, Values("Windows", "macOS"))
 
 	equalValues(t, len(s.validate()), 0)
 }
@@ -512,11 +512,11 @@ func TestValidateRequiredFirstValueIsDefaultIsError(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("os", OptRequired|OptFirstValDefault, "Windows", "macOS")
+	c.Param("os", OptRequired, OptFirstValDefault, Values("Windows", "macOS"))
 
-	errs := s.validate()
+	p := c.matchParameter("os")
 
-	equalValues(t, len(errs), 1)
+	equalValues(t, len(p.errs), 1)
 }
 
 func TestValidateDefaultArgumentWithValuesIsValid(t *testing.T) {
@@ -527,7 +527,7 @@ func TestValidateDefaultArgumentWithValuesIsValid(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("id", OptDefaultArg, "a", "b")
+	c.Param("id", OptDefaultArg, Values("a", "b"))
 
 	equalValues(t, len(s.validate()), 0)
 }
@@ -553,11 +553,11 @@ func makeServeServer(t *testing.T, handler Handler) *Server {
 
 	c := s.Cmd("cleanup", handler)
 
-	c.Param("id", OptDefaultArg|OptMultiple)
+	c.Param("id", OptDefaultArg, OptMultiple)
 
-	c.Param("os", OptMultiple|OptEnv, "Windows", "macOS", "Linux")
+	c.Param("os", OptMultiple, OptEnv, Values("Windows", "macOS", "Linux"))
 
-	c.Param("no-patches", OptEnv|OptFlag)
+	c.Param("no-patches", OptEnv, OptFlag)
 
 	c.Param("all", OptFlag)
 
@@ -599,7 +599,7 @@ func TestServeDefaultCommand(t *testing.T) {
 		return nil
 	})
 
-	c.Param("id", OptDefaultArg|OptMultiple)
+	c.Param("id", OptDefaultArg, OptMultiple)
 
 	err := s.Serve([]string{"1", "2"})
 
@@ -714,7 +714,7 @@ func TestServeDefaultValueAppliedWhenNothingProvided(t *testing.T) {
 		return nil
 	})
 
-	c.Param("os", OptFirstValDefault, "Windows", "macOS", "Linux")
+	c.Param("os", OptFirstValDefault, Values("Windows", "macOS", "Linux"))
 
 	s.getenv = getenvFromMap(map[string]string{})
 
@@ -738,7 +738,7 @@ func TestServeDefaultValueNotAppliedWhenUserProvided(t *testing.T) {
 		return nil
 	})
 
-	c.Param("os", OptFirstValDefault, "Windows", "macOS", "Linux")
+	c.Param("os", OptFirstValDefault, Values("Windows", "macOS", "Linux"))
 
 	s.getenv = getenvFromMap(map[string]string{})
 
@@ -762,7 +762,7 @@ func TestServeDefaultValueNotAppliedWhenEnvProvided(t *testing.T) {
 		return nil
 	})
 
-	c.Param("os", OptFirstValDefault|OptEnv, "Windows", "macOS", "Linux")
+	c.Param("os", OptFirstValDefault, OptEnv, Values("Windows", "macOS", "Linux"))
 
 	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "Linux"})
 
@@ -837,7 +837,7 @@ func TestServeRequiredArgumentFilledByEnv(t *testing.T) {
 		return nil
 	})
 
-	c.Param("id", OptRequired|OptEnv)
+	c.Param("id", OptRequired, OptEnv)
 
 	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_ID": "1"})
 
@@ -861,9 +861,9 @@ func TestServeExclusiveArgumentsOnePresent(t *testing.T) {
 		return nil
 	})
 
-	c.Param("flat", OptExclusive|OptFlag)
+	c.Param("flat", OptExclusive, OptFlag)
 
-	c.Param("sharded", OptExclusive|OptFlag)
+	c.Param("sharded", OptExclusive, OptFlag)
 
 	err := s.Serve([]string{"cleanup", "--flat"})
 
@@ -880,9 +880,9 @@ func TestServeExclusiveArgumentsTwoPresentIsError(t *testing.T) {
 
 	c := s.Cmd("cleanup", func(u *url.URL) error { return nil })
 
-	c.Param("flat", OptExclusive|OptFlag)
+	c.Param("flat", OptExclusive, OptFlag)
 
-	c.Param("sharded", OptExclusive|OptFlag)
+	c.Param("sharded", OptExclusive, OptFlag)
 
 	err := s.Serve([]string{"cleanup", "--flat", "--sharded"})
 
@@ -939,9 +939,9 @@ func TestPrintCommandHelpPrintsBracketedOptionsAndDefaultMarker(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("lang-code", OptMultiple|OptEnv, "en", "ru")
+	c.Param("lang-code", OptMultiple, OptEnv, Values("en", "ru"))
 
-	c.Param("layout", OptEnv|OptFirstValDefault, "flat", "sharded")
+	c.Param("layout", OptEnv, OptFirstValDefault, Values("flat", "sharded"))
 
 	var out strings.Builder
 	err := s.printCommandHelp(c, &out)
@@ -1430,13 +1430,13 @@ func TestFlagWithValuesIsRejected(t *testing.T) {
 
 	s := NewServer("myapp")
 
-	s.Cmd("cleanup", noopHandler).Param("all", OptFlag, "v1")
+	s.Cmd("cleanup", noopHandler).Param("all", OptFlag, Values("v1"))
 
 	err := s.verify()
 
 	hasError(t, err, true)
 
-	equalValues(t, strings.Contains(err.Error(), "cannot have vals"), true)
+	equalValues(t, strings.Contains(err.Error(), "a flag takes no values"), true)
 }
 
 func TestServeSkipsBlankTokensInDidYouMeanLoop(t *testing.T) {

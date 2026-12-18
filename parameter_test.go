@@ -4,113 +4,108 @@ import (
 	"testing"
 )
 
-func TestSetValuesSetsValues(t *testing.T) {
+func TestValuesSetsValues(t *testing.T) {
 
 	t.Parallel()
 
-	p := &parameter{name: "os"}
-
-	p.setValues("Windows", "macOS", "Linux")
+	p := newParameter("os", Values("Windows", "macOS", "Linux"))
 
 	deepEqual(t, p.values, []string{"Windows", "macOS", "Linux"})
 }
 
-func TestSetValuesRejectsEmptyValue(t *testing.T) {
+func TestValuesRejectsEmptyValue(t *testing.T) {
 
 	t.Parallel()
 
-	p := &parameter{name: "os"}
-
-	p.setValues("Windows", "")
+	p := newParameter("os", Values("Windows", ""))
 
 	equalValues(t, len(p.errs), 1)
 
 	equalValues(t, p.errs[0].Error(), "via: val cannot be empty")
 }
 
-func TestSetValuesRejectsWhitespaceValue(t *testing.T) {
+func TestValuesRejectsWhitespaceValue(t *testing.T) {
 
 	t.Parallel()
 
-	p := &parameter{name: "os"}
-
-	p.setValues("   ")
+	p := newParameter("os", Values("   "))
 
 	equalValues(t, len(p.errs), 1)
 
 	equalValues(t, p.errs[0].Error(), "via: val cannot be empty")
 }
 
-func TestSetValuesRejectsCommaValue(t *testing.T) {
+func TestValuesRejectsCommaValue(t *testing.T) {
 
 	t.Parallel()
 
-	p := &parameter{name: "os"}
-
-	p.setValues("Windows,macOS")
+	p := newParameter("os", Values("Windows,macOS"))
 
 	equalValues(t, len(p.errs), 1)
 
 	equalValues(t, p.errs[0].Error(), `via: val cannot contain a comma: "Windows,macOS"`)
 }
 
-func TestSetValuesRejectsDuplicateValue(t *testing.T) {
+func TestValuesDeduplicatesValues(t *testing.T) {
 
 	t.Parallel()
 
-	p := &parameter{name: "os"}
+	p := newParameter("os", Values("Windows", "macOS", "Windows"))
 
-	p.setValues("Windows", "macOS", "Windows")
+	equalValues(t, len(p.errs), 0)
 
-	equalValues(t, len(p.errs), 1)
-
-	equalValues(t, p.errs[0].Error(), `via: duplicate val: "Windows"`)
+	deepEqual(t, p.values, []string{"Windows", "macOS"})
 }
 
-func TestSetValuesRejectsInvalidIntValue(t *testing.T) {
+func TestValuesRejectsInvalidIntValue(t *testing.T) {
 
 	t.Parallel()
 
-	p := &parameter{name: "id", opts: OptInt}
-
-	p.setValues("1", "abc")
+	p := newParameter("id", OptInt, Values("1", "abc"))
 
 	equalValues(t, len(p.errs), 1)
 
 	equalValues(t, p.errs[0].Error(), `via: val "abc" is not valid for id`)
 }
 
-func TestSetValuesAcceptsValidIntValues(t *testing.T) {
+func TestValuesAcceptsValidIntValues(t *testing.T) {
 
 	t.Parallel()
 
-	p := &parameter{name: "id", opts: OptInt}
-
-	p.setValues("1", "42")
+	p := newParameter("id", OptInt, Values("1", "42"))
 
 	equalValues(t, len(p.errs), 0)
 
 	deepEqual(t, p.values, []string{"1", "42"})
 }
 
-func TestSetValuesReplacesPreviousValues(t *testing.T) {
+func TestValuesMergesAcrossCalls(t *testing.T) {
 
 	t.Parallel()
 
-	p := &parameter{name: "os"}
+	p := newParameter("os", Values("Windows"), Values("macOS"))
 
-	p.setValues("Windows", "macOS")
+	equalValues(t, len(p.errs), 0)
 
-	p.setValues("Linux")
+	deepEqual(t, p.values, []string{"Windows", "macOS"})
+}
 
-	deepEqual(t, p.values, []string{"Linux"})
+func TestNilOptionIsError(t *testing.T) {
+
+	t.Parallel()
+
+	p := newParameter("os", nil)
+
+	equalValues(t, len(p.errs), 1)
+
+	equalValues(t, p.errs[0].Error(), `via: nil option for parameter "os"`)
 }
 
 func TestHasOption(t *testing.T) {
 
 	t.Parallel()
 
-	p := &parameter{name: "os", opts: OptFlag}
+	p := newParameter("os", OptFlag)
 
 	equalValues(t, p.hasOption(OptFlag), true)
 
@@ -121,10 +116,7 @@ func TestProperties(t *testing.T) {
 
 	t.Parallel()
 
-	p := &parameter{
-		name: "os",
-		opts: OptDefaultArg | OptMultiple | OptEnv | OptRequired | OptFlag | OptExclusive | OptFirstValDefault,
-	}
+	p := newParameter("os", OptDefaultArg, OptMultiple, OptEnv, OptRequired, OptFlag, OptExclusive, OptFirstValDefault)
 
 	equalValues(t, p.isDefaultArgument(), true)
 
@@ -145,9 +137,7 @@ func TestDefaultValueReturnsFirstValueWhenOptionSet(t *testing.T) {
 
 	t.Parallel()
 
-	p := &parameter{name: "os", opts: OptFirstValDefault}
-
-	p.setValues("Windows", "macOS", "Linux")
+	p := newParameter("os", OptFirstValDefault, Values("Windows", "macOS", "Linux"))
 
 	val, ok := p.defaultValue()
 
@@ -160,9 +150,7 @@ func TestDefaultValueReturnsNoneWhenOptionNotSet(t *testing.T) {
 
 	t.Parallel()
 
-	p := &parameter{name: "os"}
-
-	p.setValues("Windows", "macOS")
+	p := newParameter("os", Values("Windows", "macOS"))
 
 	_, ok := p.defaultValue()
 
@@ -173,18 +161,18 @@ func TestDefaultValueReturnsNoneWhenNoValues(t *testing.T) {
 
 	t.Parallel()
 
-	p := &parameter{name: "os", opts: OptFirstValDefault}
+	p := newParameter("os", OptFirstValDefault)
 
 	_, ok := p.defaultValue()
 
 	equalValues(t, ok, false)
 }
 
-func TestOptValuesAreDistinct(t *testing.T) {
+func TestOptKindsAreDistinct(t *testing.T) {
 
 	t.Parallel()
 
-	vals := []Opt{
+	vals := []optKind{
 		OptDefaultArg,
 		OptMultiple,
 		OptEnv,
@@ -192,41 +180,15 @@ func TestOptValuesAreDistinct(t *testing.T) {
 		OptFlag,
 		OptExclusive,
 		OptFirstValDefault,
+		OptDashVal,
+		OptInt,
 	}
 
-	seen := map[Opt]bool{}
+	seen := map[optKind]bool{}
 
 	for _, v := range vals {
 		equalValues(t, seen[v], false)
 
 		seen[v] = true
 	}
-}
-
-func TestOptCount(t *testing.T) {
-
-	t.Parallel()
-
-	equalValues(t, len([]Opt{
-		OptDefaultArg,
-		OptMultiple,
-		OptEnv,
-		OptRequired,
-		OptFlag,
-		OptExclusive,
-		OptFirstValDefault,
-	}), 7)
-}
-
-func TestOptBitmaskCombines(t *testing.T) {
-
-	t.Parallel()
-
-	combined := OptFlag | OptRequired
-
-	equalValues(t, combined&OptFlag != 0, true)
-
-	equalValues(t, combined&OptRequired != 0, true)
-
-	equalValues(t, combined&OptExclusive != 0, false)
 }

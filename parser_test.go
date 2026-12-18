@@ -14,13 +14,13 @@ func makeParserServer(t *testing.T) *Server {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("id", OptDefaultArg|OptMultiple)
+	c.Param("id", OptDefaultArg, OptMultiple)
 
 	c.Param("slug", OptMultiple)
 
-	c.Param("os", OptMultiple|OptEnv, "Windows", "macOS", "Linux")
+	c.Param("os", OptMultiple, OptEnv, Values("Windows", "macOS", "Linux"))
 
-	c.Param("no-patches", OptEnv|OptFlag)
+	c.Param("no-patches", OptEnv, OptFlag)
 
 	c.Param("all", OptFlag)
 
@@ -89,7 +89,7 @@ func TestParseDefaultCommandBareTokenForDefaultArgument(t *testing.T) {
 
 	c := s.DefaultCmd("cleanup", nil)
 
-	c.Param("id", OptDefaultArg|OptMultiple)
+	c.Param("id", OptDefaultArg, OptMultiple)
 
 	request, err := newParser(s).parse([]string{"1", "2"})
 
@@ -220,7 +220,7 @@ func TestParseFixedValuesAmbiguousIsError(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("os", 0, "Windows", "Windows-Server")
+	c.Param("os", Values("Windows", "Windows-Server"))
 
 	_, err := newParser(s).parse([]string{"cleanup", "--os", "win"})
 
@@ -261,7 +261,7 @@ func TestParseBareTokenWithoutDefaultArgumentIsError(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("id", 0)
+	c.Param("id")
 
 	_, err := newParser(s).parse([]string{"cleanup", "1"})
 
@@ -291,7 +291,7 @@ func TestParseDashedValueForUnrestrictedParameterOptIn(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("argument", OptMultiple|OptDashVal)
+	c.Param("argument", OptMultiple, OptDashVal)
 
 	request, err := newParser(s).parse([]string{"cleanup", "--argument", "--foo", "--bar"})
 
@@ -323,7 +323,7 @@ func TestParseBareDashTokenIsError(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("id", 0)
+	c.Param("id")
 
 	_, err := newParser(s).parse([]string{"cleanup", "-"})
 
@@ -338,7 +338,7 @@ func TestParseBareDoubleDashTokenIsError(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("id", 0)
+	c.Param("id")
 
 	_, err := newParser(s).parse([]string{"cleanup", "--"})
 
@@ -402,7 +402,7 @@ func TestParseIntValueMultiple(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("id", OptInt|OptMultiple)
+	c.Param("id", OptInt, OptMultiple)
 
 	request, err := newParser(s).parse([]string{"cleanup", "--id", "1", "2"})
 
@@ -419,7 +419,7 @@ func TestParseIntValueNegativeOptIn(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("id", OptInt|OptDashVal)
+	c.Param("id", OptInt, OptDashVal)
 
 	request, err := newParser(s).parse([]string{"cleanup", "--id", "-42"})
 
@@ -436,7 +436,7 @@ func TestParseDashedValueForFixedSetParameter(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("argument", 0, "--foo", "--bar")
+	c.Param("argument", Values("--foo", "--bar"))
 
 	request, err := newParser(s).parse([]string{"cleanup", "--argument", "--foo"})
 
@@ -453,7 +453,7 @@ func TestParseDashedValueForFixedSetParameterInvalid(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("argument", 0, "--foo", "--bar")
+	c.Param("argument", Values("--foo", "--bar"))
 
 	_, err := newParser(s).parse([]string{"cleanup", "--argument", "--baz"})
 
@@ -468,7 +468,7 @@ func TestParseSingleValueParameterRejectsSecondValue(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("id", 0)
+	c.Param("id")
 
 	_, err := newParser(s).parse([]string{"cleanup", "--id", "1", "2"})
 
@@ -498,7 +498,7 @@ func TestParseRequiredFlagMissing(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("all", OptRequired|OptFlag)
+	c.Param("all", OptRequired, OptFlag)
 
 	_, err := newParser(s).parse([]string{"cleanup"})
 
@@ -513,7 +513,7 @@ func TestParseRequiredFlagPresent(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("all", OptRequired|OptFlag)
+	c.Param("all", OptRequired, OptFlag)
 
 	request, err := newParser(s).parse([]string{"cleanup", "--all"})
 
@@ -532,9 +532,9 @@ func TestParseExclusiveArgumentsOnePresent(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("flat", OptExclusive|OptFlag)
+	c.Param("flat", OptExclusive, OptFlag)
 
-	c.Param("sharded", OptExclusive|OptFlag)
+	c.Param("sharded", OptExclusive, OptFlag)
 
 	request, err := newParser(s).parse([]string{"cleanup", "--flat"})
 
@@ -553,9 +553,9 @@ func TestParseExclusiveArgumentsTwoPresentIsError(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("flat", OptExclusive|OptFlag)
+	c.Param("flat", OptExclusive, OptFlag)
 
-	c.Param("sharded", OptExclusive|OptFlag)
+	c.Param("sharded", OptExclusive, OptFlag)
 
 	_, err := newParser(s).parse([]string{"cleanup", "--flat", "--sharded"})
 
@@ -570,9 +570,9 @@ func TestParseExclusiveArgumentsWithValues(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("flat", OptExclusive, "a", "b")
+	c.Param("flat", OptExclusive, Values("a", "b"))
 
-	c.Param("sharded", OptExclusive, "c", "d")
+	c.Param("sharded", OptExclusive, Values("c", "d"))
 
 	request, err := newParser(s).parse([]string{"cleanup", "--flat", "a"})
 
@@ -873,7 +873,7 @@ func TestParsePropagatesEnvErrors(t *testing.T) {
 
 	c := s.Cmd("cleanup", nil)
 
-	c.Param("os", OptEnv, "Windows", "macOS", "Linux")
+	c.Param("os", OptEnv, Values("Windows", "macOS", "Linux"))
 
 	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_OS": "Windows,macOS"})
 

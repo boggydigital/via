@@ -60,11 +60,6 @@ func ErrParameterNameInvalid(name string) error {
 	return fmt.Errorf("via: invalid parameter name %q — must not start with '-' and must not contain whitespace or '='", name)
 }
 
-// ErrParameterOptionsInvalid reports invalid options.
-func ErrParameterOptionsInvalid(name string, opts Opt) error {
-	return fmt.Errorf("via: invalid options for parameter %q: %s", name, renderOpts(opts))
-}
-
 // ErrParameterUnknown reports an unknown parameter.
 func ErrParameterUnknown(command, name string) error {
 	return fmt.Errorf("via: %s: description for unknown parameter %q", command, name)
@@ -73,11 +68,6 @@ func ErrParameterUnknown(command, name string) error {
 // ErrValContainsComma reports a val that contains a comma.
 func ErrValContainsComma(val string) error {
 	return errors.New("via: val cannot contain a comma: " + strconv.Quote(val))
-}
-
-// ErrValDuplicate reports a duplicate val.
-func ErrValDuplicate(val string) error {
-	return errors.New("via: duplicate val: " + strconv.Quote(val))
 }
 
 // ErrDefaultCommandsMultiple reports multiple default commands.
@@ -90,26 +80,25 @@ func ErrDefaultArgsMultiple(command string, names ...string) error {
 	return fmt.Errorf("via: %s: multiple default args: %s", command, strings.Join(names, ", "))
 }
 
-// ErrDefaultArgCannotBeFlag reports a default arg that is a flag.
-func ErrDefaultArgCannotBeFlag(command, name string) error {
-	return fmt.Errorf("via: %s: default arg %q cannot be a flag", command, name)
+// ErrNilOption reports a nil option.
+func ErrNilOption(name string) error {
+	return fmt.Errorf("via: nil option for parameter %q", name)
 }
 
-// ErrFlagVal reports a flag that takes vals.
-func ErrFlagVal(command, name string) error {
-	return fmt.Errorf("via: %s: flag %q cannot have vals", command, name)
+// ErrFlagTakesNoVals reports a flag combined with values or value-needing options.
+func ErrFlagTakesNoVals(name string) error {
+	return fmt.Errorf("via: parameter %q: a flag takes no values", name)
 }
 
-// ErrFirstValIsDefaultRequiresVals reports a parameter with
-// first-val-is-default but no vals.
-func ErrFirstValIsDefaultRequiresVals(command, name string) error {
-	return fmt.Errorf("via: %s: parameter %q has first-val-is-default but no vals", command, name)
+// ErrFirstValDefaultRequiresVals reports first-val-default without values.
+func ErrFirstValDefaultRequiresVals(name string) error {
+	return fmt.Errorf("via: parameter %q: OptFirstValDefault needs Values", name)
 }
 
-// ErrFirstValIsDefaultCannotBeRequired reports a parameter that is both
-// required and first-val-is-default.
-func ErrFirstValIsDefaultCannotBeRequired(command, name string) error {
-	return fmt.Errorf("via: %s: parameter %q cannot be both required and first-val-is-default", command, name)
+// ErrFirstValDefaultCannotBeRequired reports a parameter that is both
+// required and first-val-default.
+func ErrFirstValDefaultCannotBeRequired(name string) error {
+	return fmt.Errorf("via: parameter %q: a default value is always present", name)
 }
 
 // ErrTokenUnknown reports an unknown token.

@@ -273,9 +273,8 @@ func (s *Server) matchParameter(command *Command, prefix string) (*parameter, er
 	}
 }
 
-// validate collects semantic errors: multiple default commands, multiple
-// default arguments, a default argument that is a flag, a flag with values,
-// FirstValueIsDefault with no values, and a required FirstValueIsDefault.
+// validate collects semantic errors: multiple default commands and multiple
+// default arguments.
 func (s *Server) validate() []error {
 
 	var errs []error
@@ -329,25 +328,6 @@ func (s *Server) validate() []error {
 			}
 
 			errs = append(errs, ErrDefaultArgsMultiple(c.name, names...))
-		}
-
-		for _, p := range c.parameters {
-
-			if p.isDefaultArgument() && p.isFlag() {
-				errs = append(errs, ErrDefaultArgCannotBeFlag(c.name, p.name))
-			}
-
-			if p.isFlag() && len(p.values) > 0 {
-				errs = append(errs, ErrFlagVal(c.name, p.name))
-			}
-
-			if p.isFirstValueDefault() && len(p.values) == 0 {
-				errs = append(errs, ErrFirstValIsDefaultRequiresVals(c.name, p.name))
-			}
-
-			if p.isRequired() && p.isFirstValueDefault() {
-				errs = append(errs, ErrFirstValIsDefaultCannotBeRequired(c.name, p.name))
-			}
 		}
 	}
 

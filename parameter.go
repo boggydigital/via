@@ -1,21 +1,22 @@
 package via
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 )
 
-// Opt is a parameter option, expressed as a bitmask.
-// Each option occupies one bit; a uint supports up to 64 options
-// (1 << 0 through 1 << 63).
-type Opt uint
+// Opt configures a parameter. Only this package implements it, so the
+// set of options stays closed and validated.
+type Opt interface {
+	apply(p *parameter)
+}
+
+// optKind is a presence-only option: on or off.
+type optKind uint8
 
 const (
-	// OptUnknown is reserved and never used as an option.
-	OptUnknown Opt = 1 << iota
 	// OptDefaultArg marks the parameter as the default argument.
-	OptDefaultArg
+	OptDefaultArg optKind = iota + 1
 	// OptMultiple marks the parameter as supporting multiple values.
 	OptMultiple
 	// OptEnv marks the parameter as reading from environment variables.
@@ -34,20 +35,87 @@ const (
 	OptInt
 )
 
+func (k optKind) apply(p *parameter) { p.kinds[k] = true }
+
+// valuesOpt carries data: the fixed set of allowed values.
+type valuesOpt []string
+
+// Values records the fixed set of allowed values for a parameter.
+// It is the only option that carries data; values are deduplicated and
+// validated once, at creation.
+func Values(v ...string) Opt { return valuesOpt(v) }
+
+func (v valuesOpt) apply(p *parameter) { p.values = append(p.values, v...) }
+
 // parameter is a command parameter (e.g. id, os, no-patches).
 type parameter struct {
 	name        string
-	opts        Opt
+	kinds       map[optKind]bool
 	values      []string
 	description string
 	errs        []error
 }
 
-// setValues records the allowed values. Invalid values are recorded in the
-// parameter's error list (surfaced from Serve()) and no values are set.
-func (p *parameter) setValues(values ...string) *parameter {
+// newParameter collects the options and validates once, so the order of
+// options never matters.
+func newParameter(name string, opts ...Opt) *parameter {
+
+	p := &parameter{name: name, kinds: map[optKind]bool{}}
+
+	for _, o := range opts {
+		if o == nil {
+			p.errs = append(p.errs, ErrNilOption(name))
+			continue
+		}
+		o.apply(p)
+	}
+
+	p.finish()
+
+	return p
+}
+
+// finish runs all conflict checks after every option is applied.
+func (p *parameter) finish() {
+
+	// A flag is presence-only: it takes no values and no value-needing options.
+	if p.kinds[OptFlag] && (len(p.values) > 0 || p.kinds[OptMultiple] || p.kinds[OptFirstValDefault] || p.kinds[OptInt] || p.kinds[OptDashVal] || p.kinds[OptDefaultArg]) {
+		p.errs = append(p.errs, ErrFlagTakesNoVals(p.name))
+	}
+
+	// First-val-default needs at least one value.
+	if p.kinds[OptFirstValDefault] && len(p.values) == 0 {
+		p.errs = append(p.errs, ErrFirstValDefaultRequiresVals(p.name))
+	}
+
+	// Required + first-val-default: a default value is always present.
+	if p.kinds[OptRequired] && p.kinds[OptFirstValDefault] {
+		p.errs = append(p.errs, ErrFirstValDefaultCannotBeRequired(p.name))
+	}
+
+	// Validate the fixed value set — flags take no values.
+	if !p.kinds[OptFlag] {
+		p.validateValues()
+	}
+}
+
+// validateValues deduplicates the values, records invalid ones in the
+// parameter's error list, and sets the values only when every value is valid.
+func (p *parameter) validateValues() {
+
 	seen := map[string]bool{}
+	values := make([]string, 0, len(p.values))
+
+	for _, v := range p.values {
+		if seen[v] {
+			continue
+		}
+		seen[v] = true
+		values = append(values, v)
+	}
+
 	invalid := false
+
 	for _, v := range values {
 		if strings.TrimSpace(v) == "" {
 			p.errs = append(p.errs, ErrValEmpty)
@@ -55,61 +123,22 @@ func (p *parameter) setValues(values ...string) *parameter {
 		} else if strings.Contains(v, ",") {
 			p.errs = append(p.errs, ErrValContainsComma(v))
 			invalid = true
-		} else if seen[v] {
-			p.errs = append(p.errs, ErrValDuplicate(v))
-			invalid = true
-		} else if p.hasOption(OptInt) {
+		} else if p.kinds[OptInt] {
 			if err := p.validateIntConstraint(v); err != nil {
 				p.errs = append(p.errs, ErrValInvalid(v, p.name))
 				invalid = true
 			}
 		}
-		seen[v] = true
 	}
+
 	if !invalid {
-		p.values = make([]string, len(values))
-		copy(p.values, values)
+		p.values = values
+	} else {
+		p.values = nil
 	}
-	return p
 }
 
-func (p *parameter) hasOption(opt Opt) bool { return p.opts&opt != 0 }
-
-// renderOpts renders an Opt bitmask as a pipe-separated list of option names.
-func renderOpts(opts Opt) string {
-	const defined = OptDefaultArg | OptMultiple | OptEnv | OptRequired | OptFlag | OptExclusive | OptFirstValDefault | OptDashVal | OptInt
-
-	var names []string
-
-	for _, pair := range []struct {
-		opt  Opt
-		name string
-	}{
-		{OptDefaultArg, "OptDefaultArg"},
-		{OptMultiple, "OptMultiple"},
-		{OptEnv, "OptEnv"},
-		{OptRequired, "OptRequired"},
-		{OptFlag, "OptFlag"},
-		{OptExclusive, "OptExclusive"},
-		{OptFirstValDefault, "OptFirstValDefault"},
-		{OptDashVal, "OptDashVal"},
-		{OptInt, "OptInt"},
-	} {
-		if opts&pair.opt != 0 {
-			names = append(names, pair.name)
-		}
-	}
-
-	if opts&OptUnknown != 0 {
-		names = append(names, "OptUnknown")
-	}
-
-	if opts&^defined&^OptUnknown != 0 {
-		names = append(names, fmt.Sprintf("undefined bits 0x%x", opts&^defined&^OptUnknown))
-	}
-
-	return strings.Join(names, "|")
-}
+func (p *parameter) hasOption(opt optKind) bool { return p.kinds[opt] }
 
 func (p *parameter) isFlag() bool { return p.hasOption(OptFlag) }
 
@@ -130,7 +159,7 @@ func (p *parameter) allowsDashedValues() bool { return p.hasOption(OptDashVal) }
 // validateIntConstraint verifies that the value parses as int64 when the
 // parameter requires int values. Returns nil otherwise.
 func (p *parameter) validateIntConstraint(value string) error {
-	if !p.hasOption(OptInt) {
+	if !p.kinds[OptInt] {
 		return nil
 	}
 	_, err := strconv.ParseInt(value, 10, 64)
