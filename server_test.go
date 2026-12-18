@@ -52,6 +52,55 @@ func TestCmdRejectsDuplicateVerb(t *testing.T) {
 	hasError(t, err, true)
 }
 
+func TestCmdRejectsCaseInsensitiveDuplicateVerb(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	s.Cmd("Add", nil)
+
+	s.Cmd("add", nil)
+
+	err := s.verify()
+
+	hasError(t, err, true)
+}
+
+func TestAliasRejectsCaseInsensitiveDuplicateAlias(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", nil)
+
+	s.Alias("cleanup", "BACKUP")
+
+	s.Alias("cleanup", "backup")
+
+	err := s.verify()
+
+	hasError(t, err, true)
+}
+
+func TestValidateCatchesCaseInsensitiveVerbAndAliasCollision(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", nil)
+
+	s.Alias("cleanup", "restore")
+
+	s.Cmd("RESTORE", nil)
+
+	err := s.verify()
+
+	hasError(t, err, true)
+}
+
 func TestCmdDoesNotAppendEmptyVerb(t *testing.T) {
 
 	t.Parallel()

@@ -74,7 +74,7 @@ func (s *Server) addCommand(verb string, handler Handler, def bool) *Command {
 		return command
 	default:
 		for _, c := range s.commands {
-			if c.name == verb {
+			if strings.ToLower(c.name) == strings.ToLower(verb) {
 				s.errs = append(s.errs, ErrCommandVerbDuplicate(verb))
 				return command
 			}
@@ -115,8 +115,14 @@ func (s *Server) Alias(verb string, aliases ...string) *Server {
 
 		duplicate := false
 
+		lower := strings.ToLower(alias)
+
 		for _, c := range s.commands {
-			if c.name == alias || slices.Contains(c.aliases, alias) {
+			if strings.ToLower(c.name) == lower {
+				duplicate = true
+				break
+			}
+			if slices.ContainsFunc(c.aliases, func(a string) bool { return strings.ToLower(a) == lower }) {
 				duplicate = true
 				break
 			}
@@ -285,14 +291,15 @@ func (s *Server) validate() []error {
 
 	for _, c := range s.commands {
 		for _, name := range append([]string{c.name}, c.aliases...) {
-			if seen[name] {
+			key := strings.ToLower(name)
+			if seen[key] {
 				if name == c.name {
 					errs = append(errs, ErrCommandVerbDuplicate(name))
 				} else {
 					errs = append(errs, ErrAliasDuplicate(name))
 				}
 			}
-			seen[name] = true
+			seen[key] = true
 		}
 	}
 
