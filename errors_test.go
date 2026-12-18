@@ -6,6 +6,15 @@ import (
 	"testing"
 )
 
+func TestViaErrorUnwrap(t *testing.T) {
+
+	t.Parallel()
+
+	err := newViaError(ErrArgsMissing)
+
+	equalValues(t, err.(*viaError).Unwrap(), ErrArgsMissing)
+}
+
 func TestExitCodeNil(t *testing.T) {
 
 	t.Parallel()

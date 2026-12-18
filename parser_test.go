@@ -723,6 +723,34 @@ func TestParseDashedEqualsFormRejectsMissingValueBeforeNamedParameter(t *testing
 	hasError(t, err, true)
 }
 
+func TestParseDashedEqualsFormEmptyNameIsError(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	_, err := newParser(s).parse([]string{"cleanup", "-=x"})
+
+	hasError(t, err, true)
+}
+
+func TestParseDashedEqualsFormAmbiguousPrefixIsError(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("alpha")
+
+	c.Param("alpine")
+
+	_, err := newParser(s).parse([]string{"cleanup", "--a=x"})
+
+	hasError(t, err, true)
+}
+
 func TestParseDashedEqualsFormIntCanonical(t *testing.T) {
 
 	t.Parallel()

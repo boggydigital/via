@@ -1304,6 +1304,25 @@ func TestPrintAppHelpPrintsHelpCommandDescription(t *testing.T) {
 	equalValues(t, strings.Contains(out.String(), "Use help '<command>' to learn more about a command."), true)
 }
 
+func TestPrintHelpWriteFailure(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", nil)
+
+	err := s.printHelp(nil, failingWriter{})
+
+	hasError(t, err, true)
+
+	c := s.commandByVerb("cleanup")
+
+	err = s.printHelp(c, failingWriter{})
+
+	hasError(t, err, true)
+}
+
 func TestPrintAppHelpReturnsErrorOnWriteFailure(t *testing.T) {
 
 	t.Parallel()

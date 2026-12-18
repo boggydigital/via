@@ -393,11 +393,7 @@ func (s *Server) validate() []error {
 		for _, name := range append([]string{c.name}, c.aliases...) {
 			key := strings.ToLower(name)
 			if seen[key] {
-				if name == c.name {
-					errs = append(errs, ErrCommandVerbDuplicate(name))
-				} else {
-					errs = append(errs, ErrAliasDuplicate(name))
-				}
+				errs = append(errs, ErrCommandVerbDuplicate(name))
 			}
 			seen[key] = true
 		}
