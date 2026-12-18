@@ -1188,6 +1188,52 @@ func TestParsePropagatesEnvErrors(t *testing.T) {
 	hasError(t, err, true)
 }
 
+func FuzzParse(f *testing.F) {
+
+	f.Add("cleanup")
+	f.Add("cleanup\n--id\n1\n2")
+	f.Add("cleanup\n--slug\na\nb")
+	f.Add("cleanup\n-slug\na")
+	f.Add("cleanup\n")
+	f.Add("cleanup\n \n")
+
+	f.Fuzz(func(t *testing.T, input string) {
+
+		argv := strings.Split(input, "\n")
+
+		s := makeParserServer(t)
+
+		defer func() {
+			if r := recover(); r != nil {
+				t.Fatal("panic:", r)
+			}
+		}()
+
+		req, err := newParser(s).parse(argv)
+
+		if err != nil {
+			return
+		}
+
+		// round-trip: the URL's query values match the request's arguments
+		u := req.Url()
+
+		for name, values := range req.arguments {
+			got := u.Query()[name]
+
+			if len(got) != len(values) {
+				t.Fatalf("argument %q: expected %d values, got %d", name, len(values), len(got))
+			}
+
+			for i, value := range values {
+				if got[i] != value {
+					t.Fatalf("argument %q: expected value %q, got %q", name, value, got[i])
+				}
+			}
+		}
+	})
+}
+
 func TestParseIntValueCanonicalizesLeadingZeros(t *testing.T) {
 
 	t.Parallel()

@@ -191,22 +191,19 @@ func (s *Server) suggestCommand(token string) string {
 func (s *Server) matchCommand(prefix string) (*Command, error) {
 
 	names := make([]string, 0, len(s.commands)*2)
-	verbByName := make(map[string]string, len(s.commands)*2)
+	commandByName := make(map[string]*Command, len(s.commands)*2)
 
 	for _, c := range s.commands {
 		names = append(names, c.name)
-		verbByName[c.name] = c.name
+		commandByName[c.name] = c
 		for _, a := range c.aliases {
 			names = append(names, a)
-			verbByName[a] = c.name
+			commandByName[a] = c
 		}
 	}
 
 	name, err := s.uniquePrefix(names, prefix, "command", func(n string) string {
-		if verb, ok := verbByName[n]; ok {
-			return verb
-		}
-		return n
+		return commandByName[n].name
 	})
 	if err != nil {
 		return nil, err
@@ -216,13 +213,7 @@ func (s *Server) matchCommand(prefix string) (*Command, error) {
 		return nil, nil
 	}
 
-	for _, c := range s.commands {
-		if c.name == name || slices.Contains(c.aliases, name) {
-			return c, nil
-		}
-	}
-
-	return nil, nil
+	return commandByName[name], nil
 }
 
 // matchParameter matches the parameter against the prefix.

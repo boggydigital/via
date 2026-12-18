@@ -1642,7 +1642,9 @@ func TestPrintAppHelpWriteFailure(t *testing.T) {
 
 	t.Parallel()
 
-	s := makeParserServer(t)
+	s := NewServer("myapp", BuiltinHelp)
+
+	s.Cmd("cleanup", nil)
 
 	var out strings.Builder
 
@@ -1668,6 +1670,8 @@ func TestPrintCommandHelpWriteFailure(t *testing.T) {
 	s := makeParserServer(t)
 
 	c := s.commandByVerb("cleanup")
+
+	c.Describe("Clean up old files", map[string]string{"os": "the operating system"})
 
 	var out strings.Builder
 
