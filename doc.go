@@ -13,6 +13,9 @@
 // The "-key=value" form is supported: "-key=value" consumes the value in
 // the same token. The token is split on the first "=".
 //
+// The entry-point flag "-<command>" invokes the command — the flag is the
+// command name itself, dash-prefixed.
+//
 // Logging: via logs at standard slog levels — Debug for lifecycle and
 // per-operation detail, Warn for usage-level problems, and Error for
 // failures — through the default slog logger. via never configures or

@@ -66,6 +66,82 @@ func TestParseUnknownCommand(t *testing.T) {
 	equalValues(t, errors.Is(err, ErrCommandUnknown), true)
 }
 
+func TestParseEntryPointFlag(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	request, err := newParser(s).parse([]string{"-cleanup"})
+
+	hasError(t, err, false)
+
+	equalValues(t, request.command, "cleanup")
+}
+
+func TestParseEntryPointFlagCaseInsensitive(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	request, err := newParser(s).parse([]string{"-CLEANUP"})
+
+	hasError(t, err, false)
+
+	equalValues(t, request.command, "cleanup")
+}
+
+func TestParseEntryPointFlagPrefixMatch(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	request, err := newParser(s).parse([]string{"-cl"})
+
+	hasError(t, err, false)
+
+	equalValues(t, request.command, "cleanup")
+}
+
+func TestParseEntryPointFlagConsumesRemainingTokens(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	request, err := newParser(s).parse([]string{"-cleanup", "--slug", "a"})
+
+	hasError(t, err, false)
+
+	equalValues(t, request.command, "cleanup")
+
+	deepEqual(t, request.arguments["slug"], []string{"a"})
+}
+
+func TestParseEntryPointFlagUnknownCommandFallsThrough(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	_, err := newParser(s).parse([]string{"-unknown"})
+
+	hasError(t, err, true)
+}
+
+func TestParseEntryPointFlagLoneDashFallsThrough(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	_, err := newParser(s).parse([]string{"-"})
+
+	hasError(t, err, true)
+}
+
 func TestParseDefaultCommand(t *testing.T) {
 
 	t.Parallel()
