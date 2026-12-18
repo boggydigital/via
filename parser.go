@@ -109,8 +109,8 @@ func (p *parser) parse(args []string) (*request, error) {
 }
 
 // parseCommand resolves the command from the first token.
-// The entry-point flag "-<command>" invokes the command — the flag is the
-// command name itself, dash-prefixed.
+// The entry-point flag "-<command>" invokes a built-in command — the flag
+// is the command name itself, dash-prefixed.
 // Returns (true, nil) if the token was consumed as a command,
 // (false, nil) if the default command was used,
 // or (false, error) if the token is unknown.
@@ -120,21 +120,13 @@ func (p *parser) parseCommand(token string) (bool, error) {
 
 		name := strings.TrimLeft(token, "-")
 
-		if strings.TrimSpace(name) != "" {
+		if command, ok := p.server.flags[strings.ToLower(name)]; ok {
+			p.command = command
+			p.request.command = command.name
 
-			command, err := p.server.matchCommand(name)
-			if err != nil {
-				return false, err
-			}
+			slog.Debug("via: command", "verb", command.name, "default", false)
 
-			if command != nil {
-				p.command = command
-				p.request.command = command.name
-
-				slog.Debug("via: command", "verb", command.name, "default", false)
-
-				return true, nil
-			}
+			return true, nil
 		}
 	}
 

@@ -58,10 +58,12 @@ func builtinCommand(name BuiltinCommand, server *Server) error {
 		cmd := server.Cmd("help", server.helpHandler)
 		cmd.Param("command", OptDefaultArg).
 			Describe(helpDescription, nil)
+		server.addGlobalFlag(cmd)
 		return nil
 	case BuiltinVersion:
-		server.Cmd("version", server.versionHandler).
+		cmd := server.Cmd("version", server.versionHandler).
 			Describe(versionDescription, nil)
+		server.addGlobalFlag(cmd)
 		return nil
 	default:
 		return ErrBuiltinUnknown

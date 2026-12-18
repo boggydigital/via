@@ -18,6 +18,7 @@ type Server struct {
 	out      io.Writer
 	errOut   io.Writer
 	getenv   func(string) string
+	flags    map[string]*Command
 }
 
 // NewServer creates a new server.
@@ -148,6 +149,18 @@ func (s *Server) commandByVerb(verb string) *Command {
 	}
 
 	return nil
+}
+
+// addGlobalFlag enables the entry-point flag for the command — the flag is
+// the command name itself, dash-prefixed. Only built-ins registered through
+// builtinCommand get flags.
+func (s *Server) addGlobalFlag(command *Command) {
+
+	if s.flags == nil {
+		s.flags = make(map[string]*Command)
+	}
+
+	s.flags[strings.ToLower(command.name)] = command
 }
 
 func (s *Server) defaultCommand() *Command {

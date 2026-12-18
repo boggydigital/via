@@ -70,61 +70,59 @@ func TestParseEntryPointFlag(t *testing.T) {
 
 	t.Parallel()
 
-	s := makeParserServer(t)
+	s := NewServer("myapp", BuiltinHelp)
 
-	request, err := newParser(s).parse([]string{"-cleanup"})
+	request, err := newParser(s).parse([]string{"-help"})
 
 	hasError(t, err, false)
 
-	equalValues(t, request.command, "cleanup")
+	equalValues(t, request.command, "help")
 }
 
 func TestParseEntryPointFlagCaseInsensitive(t *testing.T) {
 
 	t.Parallel()
 
-	s := makeParserServer(t)
+	s := NewServer("myapp", BuiltinHelp)
 
-	request, err := newParser(s).parse([]string{"-CLEANUP"})
-
-	hasError(t, err, false)
-
-	equalValues(t, request.command, "cleanup")
-}
-
-func TestParseEntryPointFlagPrefixMatch(t *testing.T) {
-
-	t.Parallel()
-
-	s := makeParserServer(t)
-
-	request, err := newParser(s).parse([]string{"-cl"})
+	request, err := newParser(s).parse([]string{"-HELP"})
 
 	hasError(t, err, false)
 
-	equalValues(t, request.command, "cleanup")
+	equalValues(t, request.command, "help")
 }
 
 func TestParseEntryPointFlagConsumesRemainingTokens(t *testing.T) {
 
 	t.Parallel()
 
-	s := makeParserServer(t)
+	s := NewServer("myapp", BuiltinHelp)
 
-	request, err := newParser(s).parse([]string{"-cleanup", "--slug", "a"})
+	request, err := newParser(s).parse([]string{"-help", "backup"})
 
 	hasError(t, err, false)
 
-	equalValues(t, request.command, "cleanup")
+	equalValues(t, request.command, "help")
 
-	deepEqual(t, request.arguments["slug"], []string{"a"})
+	deepEqual(t, request.arguments["command"], []string{"backup"})
+}
+
+func TestParseEntryPointFlagOnlyForBuiltIns(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	_, err := newParser(s).parse([]string{"-cleanup"})
+
+	hasError(t, err, true)
 }
 
 func TestParseEntryPointFlagUnknownCommandFallsThrough(t *testing.T) {
 
 	t.Parallel()
 
-	s := makeParserServer(t)
+	s := NewServer("myapp", BuiltinHelp)
 
 	_, err := newParser(s).parse([]string{"-unknown"})
 
@@ -135,7 +133,7 @@ func TestParseEntryPointFlagLoneDashFallsThrough(t *testing.T) {
 
 	t.Parallel()
 
-	s := makeParserServer(t)
+	s := NewServer("myapp", BuiltinHelp)
 
 	_, err := newParser(s).parse([]string{"-"})
 
