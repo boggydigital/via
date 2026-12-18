@@ -50,6 +50,7 @@ type parser struct {
 	command *Command
 	active  *parameter
 	named   *parameter
+	pending bool
 }
 
 func newParser(server *Server) *parser {
@@ -90,7 +91,7 @@ func (p *parser) parse(args []string) (*request, error) {
 		}
 	}
 
-	if p.named != nil && len(p.request.arguments[p.named.name]) == 0 {
+	if p.pending {
 		return nil, ErrValMissing(p.named.name)
 	}
 
@@ -159,7 +160,7 @@ func (p *parser) step(token string) error {
 		}
 
 		if parameter != nil {
-			if p.named != nil && len(p.request.arguments[p.named.name]) == 0 {
+			if p.pending {
 				return ErrValMissing(p.named.name)
 			}
 
@@ -174,6 +175,7 @@ func (p *parser) step(token string) error {
 
 			p.active = parameter
 			p.named = parameter
+			p.pending = true
 
 			return nil
 		}
@@ -247,6 +249,8 @@ func (p *parser) consumeValue(active *parameter, raw string) error {
 	}
 
 	p.request.arguments[active.name] = append(p.request.arguments[active.name], raw)
+
+	p.pending = false
 
 	return nil
 }

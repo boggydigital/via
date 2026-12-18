@@ -158,6 +158,28 @@ func TestParseParameterWithPrefix(t *testing.T) {
 	deepEqual(t, request.arguments["id"], []string{"1"})
 }
 
+func TestParseRepeatedParameterWithNoValueIsError(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	_, err := newParser(s).parse([]string{"cleanup", "--slug", "a", "--slug"})
+
+	equalValues(t, strings.Contains(err.Error(), `missing value for "slug"`), true)
+}
+
+func TestParseMissingValueWhenNextTokenIsParameterIsError(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	_, err := newParser(s).parse([]string{"cleanup", "--slug", "--all"})
+
+	equalValues(t, strings.Contains(err.Error(), `missing value for "slug"`), true)
+}
+
 func TestParseFlag(t *testing.T) {
 
 	t.Parallel()
