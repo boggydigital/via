@@ -200,6 +200,19 @@ func TestParamRejectsNameWithEquals(t *testing.T) {
 	hasError(t, err, true)
 }
 
+func TestParamRejectsNameWithNewline(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	s.Cmd("cleanup", noopHandler).Param("a\nb", OptMultiple)
+
+	err := s.verify()
+
+	hasError(t, err, true)
+}
+
 func TestParamRejectsNonsenseCombination(t *testing.T) {
 
 	t.Parallel()

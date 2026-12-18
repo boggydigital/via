@@ -3,6 +3,7 @@ package via
 import (
 	"net/url"
 	"strings"
+	"unicode"
 )
 
 // Handler is called with the built URL for a command.
@@ -41,7 +42,16 @@ func (c *Command) Param(name string, opts ...Opt) *Command {
 	}
 
 	// Reject names that are not valid command-line flags.
-	if strings.HasPrefix(name, "-") || strings.ContainsAny(name, " 	=") {
+	invalid := strings.HasPrefix(name, "-")
+
+	for _, r := range name {
+		if unicode.IsSpace(r) || r == '=' {
+			invalid = true
+			break
+		}
+	}
+
+	if invalid {
 		c.errs = append(c.errs, ErrParameterNameInvalid(name))
 		return c
 	}
