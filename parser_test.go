@@ -339,6 +339,38 @@ func TestStrictServerMatchesExactFlag(t *testing.T) {
 	equalValues(t, request.command, "help")
 }
 
+func TestParseEntryPointFlagAfterCommand(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp", BuiltinHelp)
+
+	s.Cmd("cleanup", nil)
+
+	_, err := newParser(s).parse([]string{"cleanup", "-help"})
+
+	hasError(t, err, true)
+
+	equalValues(t, strings.Contains(err.Error(), "only valid as the first argument"), true)
+
+	equalValues(t, strings.Contains(err.Error(), "myapp help cleanup"), true)
+}
+
+func TestParseEntryPointFlagAfterCommandWithEquals(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp", BuiltinHelp)
+
+	s.Cmd("cleanup", nil)
+
+	_, err := newParser(s).parse([]string{"cleanup", "-help=x"})
+
+	hasError(t, err, true)
+
+	equalValues(t, strings.Contains(err.Error(), "only valid as the first argument"), true)
+}
+
 func TestParseDefaultCommand(t *testing.T) {
 
 	t.Parallel()

@@ -173,39 +173,21 @@ func (p *parser) step(token string) error {
 	if strings.HasPrefix(token, "-") {
 
 		// "-key=value" form — split the token on the first "=".
-		if before, after, found := strings.Cut(token, "="); found {
+		before, after, found := strings.Cut(token, "=")
 
-			name := strings.TrimLeft(before, "-")
+		name := strings.TrimLeft(before, "-")
 
-			if strings.TrimSpace(name) == "" {
-				return ErrTokenUnknown(token)
-			}
-
-			parameter, err := p.server.matchParameter(p.command, name)
-			if err != nil {
-				return err
-			}
-
-			if parameter != nil {
-				if p.pending {
-					return ErrValMissing(p.named.name)
-				}
-
-				if parameter.isFlag() {
-					return ErrFlagTakesNoVals(parameter.name)
-				}
-
-				p.active = parameter
-				p.named = parameter
-
-				return p.consumeValue(parameter, after)
-			}
-			// The name matches no parameter — fall through to the dashed-value path.
-		}
-
-		name := strings.TrimLeft(token, "-")
 		if strings.TrimSpace(name) == "" {
 			return ErrTokenUnknown(token)
+		}
+
+		// The entry-point flag is only valid as the first argument.
+		flag, err := p.server.matchFlag(name)
+		if err != nil {
+			return err
+		}
+		if flag != nil {
+			return ErrEntryPointFlagNotFirst(token, p.server.appName, p.command.name)
 		}
 
 		parameter, err := p.server.matchParameter(p.command, name)
@@ -219,6 +201,10 @@ func (p *parser) step(token string) error {
 			}
 
 			if parameter.isFlag() {
+				if found {
+					return ErrFlagTakesNoVals(parameter.name)
+				}
+
 				p.active = nil
 
 				if _, ok := p.request.arguments[parameter.name]; !ok {
@@ -229,10 +215,17 @@ func (p *parser) step(token string) error {
 
 			p.active = parameter
 			p.named = parameter
+
+			if found {
+				return p.consumeValue(parameter, after)
+			}
+
 			p.pending = true
 
 			return nil
 		}
+
+		// The name matches no parameter — fall through to the dashed-value path.
 		active, err := p.activeParameter(token)
 		if err != nil {
 			return err
