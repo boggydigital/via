@@ -249,6 +249,40 @@ func TestStrictServerRejectsPrefixValueMatchInEnv(t *testing.T) {
 	hasError(t, err, true)
 }
 
+func TestParseFirstValueDefaultCanonicalizedForInt(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("n", OptInt, OptFirstValDefault, Values("007", "5"))
+
+	request, err := newParser(s).parse([]string{"cleanup"})
+
+	hasError(t, err, false)
+
+	deepEqual(t, request.arguments["n"], []string{"7"})
+}
+
+func TestParseFirstValueDefaultMatchesExplicitlyProvidedInt(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("n", OptInt, OptFirstValDefault, Values("007", "5"))
+
+	request, err := newParser(s).parse([]string{"cleanup", "-n", "007"})
+
+	hasError(t, err, false)
+
+	deepEqual(t, request.arguments["n"], []string{"7"})
+}
+
 func TestParseDefaultCommand(t *testing.T) {
 
 	t.Parallel()

@@ -312,8 +312,9 @@ func (p *parser) fillDefaults() {
 		}
 
 		if defaultValue, ok := param.defaultValue(); ok {
-			p.request.arguments[param.name] = append(p.request.arguments[param.name], defaultValue)
-			slog.Debug("via: default applied", "param", param.name, "value", defaultValue)
+			value, _ := param.validateIntConstraint(defaultValue)
+			p.request.arguments[param.name] = append(p.request.arguments[param.name], value)
+			slog.Debug("via: default applied", "param", param.name, "value", value)
 		}
 	}
 }
