@@ -188,6 +188,8 @@ func TestHelpCommandRejectsUnknownCommand(t *testing.T) {
 	hasError(t, err, true)
 
 	equalValues(t, strings.Contains(err.Error(), "unknown command"), true)
+
+	equalValues(t, ExitCode(err), 2)
 }
 
 func TestHelpHandlerWithAmbiguousArgument(t *testing.T) {
@@ -203,6 +205,8 @@ func TestHelpHandlerWithAmbiguousArgument(t *testing.T) {
 	err := s.Serve([]string{"help", "back"})
 
 	hasError(t, err, true)
+
+	equalValues(t, ExitCode(err), 2)
 }
 
 func TestVersionLineWithVersionSet(t *testing.T) {

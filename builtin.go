@@ -29,11 +29,11 @@ func (s *Server) helpHandler(u *url.URL) error {
 
 		cmd, err = s.matchCommand(cmdName)
 		if err != nil {
-			return err
+			return newViaError(err)
 		}
 
 		if cmd == nil {
-			return ErrCommandVerbUnknown(cmdName)
+			return newViaError(ErrCommandVerbUnknown(cmdName))
 		}
 	}
 
