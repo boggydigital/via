@@ -7,6 +7,12 @@
 // "download" turns a default-argument value "d" into that command. This is
 // the accepted prefix trade-off: commands win over bare values.
 //
+// Integer values: OptInt parameters store the canonical form — "007" is
+// stored as "7". The raw input is validated but never preserved.
+//
+// The "-key=value" form is supported: "-key=value" consumes the value in
+// the same token. The token is split on the first "=".
+//
 // Logging: via logs at standard slog levels — Debug for lifecycle and
 // per-operation detail, Warn for usage-level problems, and Error for
 // failures — through the default slog logger. via never configures or

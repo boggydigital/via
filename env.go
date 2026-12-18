@@ -5,13 +5,17 @@ import (
 	"strings"
 )
 
-// isFalseValue reports whether an env value disables a flag.
-func isFalseValue(val string) bool {
+// flagValue reports whether an env value enables a flag.
+// "off", "0", and "false" disable it; "on", "1", and "true" enable it.
+// Reports (on, ok) — ok is false for any other value.
+func flagValue(val string) (on, ok bool) {
 	switch strings.ToLower(strings.TrimSpace(val)) {
-	case "0", "false":
-		return true
+	case "0", "false", "off":
+		return false, true
+	case "1", "true", "on":
+		return true, true
 	}
-	return false
+	return false, false
 }
 
 // argEnv returns the env key for an argument: command-scoped (APP_CMD_ARG)
@@ -64,7 +68,16 @@ func readEnvArgs(server *Server, req *request) error {
 			if _, ok := req.arguments[param.name]; ok {
 				continue // user already provided the flag — skip env
 			}
-			if envVal != "" && !isFalseValue(envVal) {
+
+			if envVal == "" {
+				continue
+			}
+
+			on, ok := flagValue(envVal)
+			if !ok {
+				return ErrEnvValInvalid(envVal, param.name, envKey)
+			}
+			if on {
 				req.arguments[param.name] = []string{}
 			}
 			continue
@@ -102,10 +115,11 @@ func readEnvArgs(server *Server, req *request) error {
 				v = name
 			}
 
-			if err := param.validateIntConstraint(v); err != nil {
-				return ErrEnvValInvalid(v, param.name, envKey)
+			value, err := param.validateIntConstraint(v)
+			if err != nil {
+				return ErrEnvValInvalid(value, param.name, envKey)
 			}
-			req.arguments[param.name] = append(req.arguments[param.name], v)
+			req.arguments[param.name] = append(req.arguments[param.name], value)
 		}
 
 		slog.Debug("via: env", "param", param.name, "key", envKey, "values", values)

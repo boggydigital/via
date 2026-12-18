@@ -145,9 +145,42 @@ func (p *parser) parseCommand(token string) (bool, error) {
 // argument (or error if there is none). A dashed token that matches no
 // parameter is consumed as a value only when the active parameter accepts
 // dash-prefixed values (fixed set or OptDashVal); otherwise it is an error.
+// The "-key=value" form is supported: the token is split on the first "="
+// and the value is consumed in the same token.
 func (p *parser) step(token string) error {
 
 	if strings.HasPrefix(token, "-") {
+
+		// "-key=value" form — split the token on the first "=".
+		if before, after, found := strings.Cut(token, "="); found {
+
+			name := strings.TrimLeft(before, "-")
+
+			if strings.TrimSpace(name) == "" {
+				return ErrTokenUnknown(token)
+			}
+
+			parameter, err := p.server.matchParameter(p.command, name)
+			if err != nil {
+				return err
+			}
+
+			if parameter != nil {
+				if p.pending {
+					return ErrValMissing(p.named.name)
+				}
+
+				if parameter.isFlag() {
+					return ErrFlagTakesNoVals(parameter.name)
+				}
+
+				p.active = parameter
+				p.named = parameter
+
+				return p.consumeValue(parameter, after)
+			}
+			// The name matches no parameter — fall through to the dashed-value path.
+		}
 
 		name := strings.TrimLeft(token, "-")
 		if strings.TrimSpace(name) == "" {
@@ -240,11 +273,12 @@ func (p *parser) consumeValue(active *parameter, raw string) error {
 		raw = name
 	}
 
-	if err := active.validateIntConstraint(raw); err != nil {
-		return ErrValInvalid(raw, active.name)
+	value, err := active.validateIntConstraint(raw)
+	if err != nil {
+		return ErrValInvalid(value, active.name)
 	}
 
-	p.request.arguments[active.name] = append(p.request.arguments[active.name], raw)
+	p.request.arguments[active.name] = append(p.request.arguments[active.name], value)
 
 	p.pending = false
 

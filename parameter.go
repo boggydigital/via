@@ -124,7 +124,7 @@ func (p *parameter) validateValues() {
 			p.errs = append(p.errs, ErrValContainsComma(v))
 			invalid = true
 		} else if p.kinds[OptInt] {
-			if err := p.validateIntConstraint(v); err != nil {
+			if _, err := p.validateIntConstraint(v); err != nil {
 				p.errs = append(p.errs, ErrValInvalid(v, p.name))
 				invalid = true
 			}
@@ -157,13 +157,18 @@ func (p *parameter) isFirstValueDefault() bool { return p.hasOption(OptFirstValD
 func (p *parameter) allowsDashedValues() bool { return p.hasOption(OptDashVal) }
 
 // validateIntConstraint verifies that the value parses as int64 when the
-// parameter requires int values. Returns nil otherwise.
-func (p *parameter) validateIntConstraint(value string) error {
+// parameter requires int values, and returns the canonical form.
+// Returns the original value when the parameter does not require int or the
+// value is invalid.
+func (p *parameter) validateIntConstraint(value string) (string, error) {
 	if !p.kinds[OptInt] {
-		return nil
+		return value, nil
 	}
-	_, err := strconv.ParseInt(value, 10, 64)
-	return err
+	n, err := strconv.ParseInt(value, 10, 64)
+	if err != nil {
+		return value, err
+	}
+	return strconv.FormatInt(n, 10), nil
 }
 
 func (p *parameter) defaultValue() (string, bool) {

@@ -322,6 +322,119 @@ func TestParseDashedValueForUnrestrictedParameterOptIn(t *testing.T) {
 	deepEqual(t, request.arguments["argument"], []string{"--foo", "--bar"})
 }
 
+func TestParseDashedEqualsForm(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	request, err := newParser(s).parse([]string{"cleanup", "--slug=a"})
+
+	hasError(t, err, false)
+
+	deepEqual(t, request.arguments["slug"], []string{"a"})
+}
+
+func TestParseDashedEqualsFormFixedValues(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	request, err := newParser(s).parse([]string{"cleanup", "--os=Mac"})
+
+	hasError(t, err, false)
+
+	deepEqual(t, request.arguments["os"], []string{"macOS"})
+}
+
+func TestParseDashedEqualsFormEmptyValueIsError(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	_, err := newParser(s).parse([]string{"cleanup", "--slug="})
+
+	hasError(t, err, true)
+}
+
+func TestParseDashedEqualsFormUnknownTokenIsError(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	_, err := newParser(s).parse([]string{"cleanup", "--unknown=a"})
+
+	hasError(t, err, true)
+}
+
+func TestParseDashedEqualsFormFlagIsError(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	_, err := newParser(s).parse([]string{"cleanup", "--all=true"})
+
+	hasError(t, err, true)
+}
+
+func TestParseDashedEqualsFormStaysActiveForBareValues(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	request, err := newParser(s).parse([]string{"cleanup", "--slug=a", "b"})
+
+	hasError(t, err, false)
+
+	deepEqual(t, request.arguments["slug"], []string{"a", "b"})
+}
+
+func TestParseDashedEqualsFormSplitsOnFirstEquals(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	request, err := newParser(s).parse([]string{"cleanup", "--slug=a=b"})
+
+	hasError(t, err, false)
+
+	deepEqual(t, request.arguments["slug"], []string{"a=b"})
+}
+
+func TestParseDashedEqualsFormRejectsMissingValueBeforeNamedParameter(t *testing.T) {
+
+	t.Parallel()
+
+	s := makeParserServer(t)
+
+	_, err := newParser(s).parse([]string{"cleanup", "--slug", "--id=5"})
+
+	hasError(t, err, true)
+}
+
+func TestParseDashedEqualsFormIntCanonical(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("id", OptInt)
+
+	request, err := newParser(s).parse([]string{"cleanup", "--id=007"})
+
+	hasError(t, err, false)
+
+	deepEqual(t, request.arguments["id"], []string{"7"})
+}
+
 func TestParseDashedTokenForDefaultArgumentIsError(t *testing.T) {
 
 	t.Parallel()
@@ -384,7 +497,7 @@ func TestParseIntValueAccepted(t *testing.T) {
 	deepEqual(t, request.arguments["id"], []string{"42"})
 }
 
-func TestParseIntValueStoredAsIs(t *testing.T) {
+func TestParseIntValueCanonicalized(t *testing.T) {
 
 	t.Parallel()
 
@@ -398,7 +511,7 @@ func TestParseIntValueStoredAsIs(t *testing.T) {
 
 	hasError(t, err, false)
 
-	deepEqual(t, request.arguments["id"], []string{"042"})
+	deepEqual(t, request.arguments["id"], []string{"42"})
 }
 
 func TestParseIntValueInvalid(t *testing.T) {
@@ -950,7 +1063,7 @@ func FuzzParse(f *testing.F) {
 	})
 }
 
-func TestParseIntValuePreservesLeadingZeros(t *testing.T) {
+func TestParseIntValueCanonicalizesLeadingZeros(t *testing.T) {
 
 	t.Parallel()
 
@@ -964,7 +1077,7 @@ func TestParseIntValuePreservesLeadingZeros(t *testing.T) {
 
 	hasError(t, err, false)
 
-	deepEqual(t, request.arguments["id"], []string{"007"})
+	deepEqual(t, request.arguments["id"], []string{"7"})
 }
 
 func TestParseBareValueAfterFlagGoesToDefaultArgument(t *testing.T) {

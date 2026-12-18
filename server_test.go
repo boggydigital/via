@@ -101,6 +101,48 @@ func TestValidateCatchesCaseInsensitiveVerbAndAliasCollision(t *testing.T) {
 	hasError(t, err, true)
 }
 
+func TestValidateCatchesVerbCollidingWithAlias(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	s.Cmd("backup", nil)
+
+	s.Alias("backup", "restore")
+
+	s.Cmd("restore", nil)
+
+	err := s.verify()
+
+	hasError(t, err, true)
+
+	equalValues(t, strings.Contains(err.Error(), "restore"), true)
+}
+
+func TestAmbiguousCandidatesIncludesAliasOnlyMatch(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	s.Cmd("download", nil)
+
+	s.Cmd("extract", nil)
+
+	s.Alias("extract", "down")
+
+	c, err := s.matchCommand("do")
+
+	isNil(t, c, true)
+
+	hasError(t, err, true)
+
+	equalValues(t, strings.Contains(err.Error(), "download"), true)
+
+	equalValues(t, strings.Contains(err.Error(), "extract"), true)
+}
+
 func TestCmdDoesNotAppendEmptyVerb(t *testing.T) {
 
 	t.Parallel()

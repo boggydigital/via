@@ -371,6 +371,58 @@ func TestReadEnvArgsFlagNotSetWhenEnvZero(t *testing.T) {
 	equalValues(t, ok, false)
 }
 
+func TestReadEnvArgsFlagNotSetWhenEnvOff(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_ALL": "off"})
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("all", OptEnv, OptFlag)
+
+	request := &request{arguments: make(map[string][]string)}
+
+	request.command = "cleanup"
+
+	err := readEnvArgs(s, request)
+
+	hasError(t, err, false)
+
+	_, ok := request.arguments["all"]
+
+	equalValues(t, ok, false)
+}
+
+func TestReadEnvArgsFlagOnWithOnAndTrue(t *testing.T) {
+
+	t.Parallel()
+
+	for _, value := range []string{"on", "true"} {
+		s := NewServer("myapp")
+
+		s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_ALL": value})
+
+		c := s.Cmd("cleanup", nil)
+
+		c.Param("all", OptEnv, OptFlag)
+
+		request := &request{arguments: make(map[string][]string)}
+
+		request.command = "cleanup"
+
+		err := readEnvArgs(s, request)
+
+		hasError(t, err, false)
+
+		_, ok := request.arguments["all"]
+
+		equalValues(t, ok, true)
+	}
+}
+
 func TestReadEnvArgsRejectsCommaInSingleValue(t *testing.T) {
 
 	t.Parallel()
@@ -415,6 +467,29 @@ func TestReadEnvArgsIntValueAccepted(t *testing.T) {
 	deepEqual(t, request.arguments["id"], []string{"123"})
 }
 
+func TestReadEnvArgsIntValueCanonicalized(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	s.getenv = getenvFromMap(map[string]string{"MYAPP_CLEANUP_ID": "007"})
+
+	c := s.Cmd("cleanup", nil)
+
+	c.Param("id", OptEnv, OptInt)
+
+	request := &request{arguments: make(map[string][]string)}
+
+	request.command = "cleanup"
+
+	err := readEnvArgs(s, request)
+
+	hasError(t, err, false)
+
+	deepEqual(t, request.arguments["id"], []string{"7"})
+}
+
 func TestReadEnvArgsIntValueInvalid(t *testing.T) {
 
 	t.Parallel()
@@ -443,7 +518,7 @@ func TestHyphenatedParameterEnvKeyIsShellSafe(t *testing.T) {
 	equalValues(t, argEnv("app", "cleanup", "lang-code"), "APP_CLEANUP_LANG_CODE")
 }
 
-func TestReadEnvArgsFlagOnWithArbitraryValue(t *testing.T) {
+func TestReadEnvArgsFlagRejectsUnrecognizedValue(t *testing.T) {
 
 	t.Parallel()
 
@@ -462,10 +537,6 @@ func TestReadEnvArgsFlagOnWithArbitraryValue(t *testing.T) {
 
 		err := readEnvArgs(s, request)
 
-		hasError(t, err, false)
-
-		_, ok := request.arguments["all"]
-
-		equalValues(t, ok, true)
+		hasError(t, err, true)
 	}
 }
