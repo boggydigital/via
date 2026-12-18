@@ -106,11 +106,6 @@ func ErrTokenUnknown(token string) error {
 	return errors.New("via: unknown token: " + strconv.Quote(token))
 }
 
-// ErrFlagTakesNoVal reports a flag that takes no val.
-func ErrFlagTakesNoVal(name string) error {
-	return errors.New("via: " + strconv.Quote(name) + " is a flag and takes no val")
-}
-
 // ErrValInvalid reports a val that is not valid for a parameter.
 func ErrValInvalid(raw, name string) error {
 	return fmt.Errorf("via: val %q is not valid for %s", raw, name)

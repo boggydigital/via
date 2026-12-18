@@ -227,10 +227,6 @@ func (p *parser) consumeValue(active *parameter, raw string) error {
 		return ErrValEmpty
 	}
 
-	if active.isFlag() {
-		return ErrFlagTakesNoVal(active.name)
-	}
-
 	if len(active.values) > 0 {
 		name, err := uniquePrefix(active.values, raw, "value")
 		if err != nil {
