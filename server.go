@@ -87,7 +87,7 @@ func (s *Server) addCommand(verb string, handler Handler, def bool) *Command {
 		return command
 	default:
 		for _, c := range s.commands {
-			if strings.ToLower(c.name) == strings.ToLower(verb) {
+			if strings.EqualFold(c.name, verb) {
 				s.errs = append(s.errs, ErrCommandVerbDuplicate(verb))
 				return command
 			}
