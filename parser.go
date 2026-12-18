@@ -109,31 +109,10 @@ func (p *parser) parse(args []string) (*request, error) {
 }
 
 // parseCommand resolves the command from the first token.
-// The entry-point flag "-<command>" invokes a built-in command — the flag
-// is the command name itself, dash-prefixed.
 // Returns (true, nil) if the token was consumed as a command,
 // (false, nil) if the default command was used,
 // or (false, error) if the token is unknown.
 func (p *parser) parseCommand(token string) (bool, error) {
-
-	if strings.HasPrefix(token, "-") {
-
-		name := strings.TrimLeft(token, "-")
-
-		command, err := p.server.matchFlag(name)
-		if err != nil {
-			return false, err
-		}
-
-		if command != nil {
-			p.command = command
-			p.request.command = command.name
-
-			slog.Debug("via: command", "verb", command.name, "default", false)
-
-			return true, nil
-		}
-	}
 
 	var command *Command
 	var consumed bool
@@ -179,15 +158,6 @@ func (p *parser) step(token string) error {
 
 		if strings.TrimSpace(name) == "" {
 			return ErrTokenUnknown(token)
-		}
-
-		// The entry-point flag is only valid as the first argument.
-		flag, err := p.server.matchFlag(name)
-		if err != nil {
-			return err
-		}
-		if flag != nil {
-			return ErrEntryPointFlagNotFirst(token, p.server.appName, p.command.name)
 		}
 
 		parameter, err := p.server.matchParameter(p.command, name)
@@ -275,7 +245,7 @@ func (p *parser) consumeValue(active *parameter, raw string) error {
 	}
 
 	if len(active.values) > 0 {
-		name, err := p.server.uniquePrefix(active.values, raw, "value")
+		name, err := p.server.uniquePrefix(active.values, raw, "value", nil)
 		if err != nil {
 			return err
 		}

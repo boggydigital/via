@@ -18,7 +18,6 @@ type Server struct {
 	out      io.Writer
 	errOut   io.Writer
 	getenv   func(string) string
-	flags    map[string]*Command
 	strict   bool
 }
 
@@ -163,18 +162,6 @@ func (s *Server) commandByVerb(verb string) *Command {
 	return nil
 }
 
-// addGlobalFlag enables the entry-point flag for the command — the flag is
-// the command name itself, dash-prefixed. Only built-ins registered through
-// builtinCommand get flags.
-func (s *Server) addGlobalFlag(command *Command) {
-
-	if s.flags == nil {
-		s.flags = make(map[string]*Command)
-	}
-
-	s.flags[strings.ToLower(command.name)] = command
-}
-
 func (s *Server) defaultCommand() *Command {
 	for _, c := range s.commands {
 		if c.isDefault {
@@ -203,154 +190,39 @@ func (s *Server) suggestCommand(token string) string {
 // or (nil, error) if ambiguous.
 func (s *Server) matchCommand(prefix string) (*Command, error) {
 
-	lower := strings.ToLower(prefix)
+	names := make([]string, 0, len(s.commands)*2)
+	verbByName := make(map[string]string, len(s.commands)*2)
 
-	// exact match on verb or alias wins
 	for _, c := range s.commands {
-		if strings.ToLower(c.name) == lower {
+		names = append(names, c.name)
+		verbByName[c.name] = c.name
+		for _, a := range c.aliases {
+			names = append(names, a)
+			verbByName[a] = c.name
+		}
+	}
+
+	name, err := s.uniquePrefix(names, prefix, "command", func(n string) string {
+		if verb, ok := verbByName[n]; ok {
+			return verb
+		}
+		return n
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if name == "" {
+		return nil, nil
+	}
+
+	for _, c := range s.commands {
+		if c.name == name || slices.Contains(c.aliases, name) {
 			return c, nil
 		}
-		for _, a := range c.aliases {
-			if strings.ToLower(a) == lower {
-				return c, nil
-			}
-		}
 	}
 
-	if s.strict {
-		return nil, nil
-	}
-
-	// prefix match — collapse matches to distinct commands
-	seen := make(map[*Command]bool, len(s.commands))
-
-	for _, c := range s.commands {
-		if strings.HasPrefix(strings.ToLower(c.name), lower) {
-			seen[c] = true
-		}
-		for _, a := range c.aliases {
-			if strings.HasPrefix(strings.ToLower(a), lower) {
-				seen[c] = true
-			}
-		}
-	}
-
-	count := 0
-	var matched *Command
-
-	for c := range seen {
-		count++
-		matched = c
-	}
-
-	switch count {
-	case 0:
-		return nil, nil
-	case 1:
-		return matched, nil
-	default:
-		return nil, ErrMatchAmbiguous("command", prefix, s.ambiguousCandidates(prefix)...)
-	}
-}
-
-// matchFlag matches the flag against the registered flags — exact > unique
-// prefix match, case-insensitive. In strict mode, exact match only.
-// Returns (command, nil) if matched, (nil, nil) if no match,
-// or (nil, error) if ambiguous.
-func (s *Server) matchFlag(name string) (*Command, error) {
-
-	if strings.TrimSpace(name) == "" {
-		return nil, nil
-	}
-
-	lower := strings.ToLower(name)
-
-	if command, ok := s.flags[lower]; ok {
-		return command, nil
-	}
-
-	if s.strict {
-		return nil, nil
-	}
-
-	seen := make(map[*Command]bool, len(s.flags))
-
-	for _, command := range s.flags {
-		if strings.HasPrefix(strings.ToLower(command.name), lower) {
-			seen[command] = true
-		}
-	}
-
-	count := 0
-	var matched *Command
-
-	for command := range seen {
-		count++
-		matched = command
-	}
-
-	switch count {
-	case 0:
-		return nil, nil
-	case 1:
-		return matched, nil
-	default:
-		return nil, ErrMatchAmbiguous("command", name, s.ambiguousFlagCandidates(name)...)
-	}
-}
-
-// ambiguousFlagCandidates returns the sorted distinct names of the commands
-// whose flag is matched by prefix.
-func (s *Server) ambiguousFlagCandidates(prefix string) []string {
-
-	lower := strings.ToLower(prefix)
-
-	seen := make(map[*Command]bool, len(s.flags))
-
-	candidates := make([]string, 0, len(s.flags))
-
-	for _, command := range s.flags {
-		if strings.HasPrefix(strings.ToLower(command.name), lower) && !seen[command] {
-			seen[command] = true
-
-			candidates = append(candidates, command.name)
-		}
-	}
-
-	sort.Strings(candidates)
-
-	return candidates
-}
-
-// ambiguousCandidates returns the sorted distinct verbs of the commands whose
-// names or aliases match the prefix.
-func (s *Server) ambiguousCandidates(prefix string) []string {
-
-	lower := strings.ToLower(prefix)
-
-	seen := make(map[*Command]bool, len(s.commands))
-
-	candidates := make([]string, 0, len(s.commands))
-
-	for _, c := range s.commands {
-		if strings.HasPrefix(strings.ToLower(c.name), lower) && !seen[c] {
-			seen[c] = true
-
-			candidates = append(candidates, c.name)
-		}
-
-		for _, alias := range c.aliases {
-			if strings.HasPrefix(strings.ToLower(alias), lower) && !seen[c] {
-				seen[c] = true
-
-				candidates = append(candidates, c.name)
-			}
-		}
-	}
-
-	sort.Strings(candidates)
-
-	return candidates
+	return nil, nil
 }
 
 // matchParameter matches the parameter against the prefix.
@@ -366,7 +238,7 @@ func (s *Server) matchParameter(command *Command, prefix string) (*parameter, er
 		names = append(names, p.name)
 	}
 
-	name, err := s.uniquePrefix(names, prefix, "parameter")
+	name, err := s.uniquePrefix(names, prefix, "parameter", nil)
 	if err != nil {
 		return nil, err
 	}
@@ -393,7 +265,11 @@ func (s *Server) validate() []error {
 		for _, name := range append([]string{c.name}, c.aliases...) {
 			key := strings.ToLower(name)
 			if seen[key] {
-				errs = append(errs, ErrCommandVerbDuplicate(name))
+				if name == c.name {
+					errs = append(errs, ErrCommandVerbDuplicate(name))
+				} else {
+					errs = append(errs, ErrAliasDuplicate(name))
+				}
 			}
 			seen[key] = true
 		}

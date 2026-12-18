@@ -11,7 +11,7 @@ func TestUniquePrefixExactMatchWins(t *testing.T) {
 
 	s := NewServer("myapp")
 
-	name, err := s.uniquePrefix([]string{"abc", "abcd"}, "abc", "command")
+	name, err := s.uniquePrefix([]string{"abc", "abcd"}, "abc", "command", nil)
 
 	hasError(t, err, false)
 
@@ -24,7 +24,7 @@ func TestUniquePrefixUniquePrefixMatch(t *testing.T) {
 
 	s := NewServer("myapp")
 
-	name, err := s.uniquePrefix([]string{"abc", "def"}, "a", "command")
+	name, err := s.uniquePrefix([]string{"abc", "def"}, "a", "command", nil)
 
 	hasError(t, err, false)
 
@@ -37,7 +37,7 @@ func TestUniquePrefixNoMatch(t *testing.T) {
 
 	s := NewServer("myapp")
 
-	name, err := s.uniquePrefix([]string{"abc", "def"}, "xyz", "command")
+	name, err := s.uniquePrefix([]string{"abc", "def"}, "xyz", "command", nil)
 
 	hasError(t, err, false)
 
@@ -50,7 +50,7 @@ func TestUniquePrefixAmbiguousNamesCandidates(t *testing.T) {
 
 	s := NewServer("myapp")
 
-	name, err := s.uniquePrefix([]string{"abc", "abd", "def"}, "ab", "command")
+	name, err := s.uniquePrefix([]string{"abc", "abd", "def"}, "ab", "command", nil)
 
 	equalValues(t, name, "")
 
@@ -67,9 +67,9 @@ func TestUniquePrefixAmbiguousIsDeterministic(t *testing.T) {
 
 	s := NewServer("myapp")
 
-	_, err1 := s.uniquePrefix([]string{"abd", "abc"}, "ab", "command")
+	_, err1 := s.uniquePrefix([]string{"abd", "abc"}, "ab", "command", nil)
 
-	_, err2 := s.uniquePrefix([]string{"abc", "abd"}, "ab", "command")
+	_, err2 := s.uniquePrefix([]string{"abc", "abd"}, "ab", "command", nil)
 
 	equalValues(t, err1.Error(), err2.Error())
 }
@@ -80,7 +80,7 @@ func TestUniquePrefixCaseInsensitive(t *testing.T) {
 
 	s := NewServer("myapp")
 
-	name, err := s.uniquePrefix([]string{"Windows", "macOS"}, "win", "value")
+	name, err := s.uniquePrefix([]string{"Windows", "macOS"}, "win", "value", nil)
 
 	hasError(t, err, false)
 
@@ -93,7 +93,7 @@ func TestUniquePrefixExactMatchCaseInsensitive(t *testing.T) {
 
 	s := NewServer("myapp")
 
-	name, err := s.uniquePrefix([]string{"Windows"}, "windows", "value")
+	name, err := s.uniquePrefix([]string{"Windows"}, "windows", "value", nil)
 
 	hasError(t, err, false)
 

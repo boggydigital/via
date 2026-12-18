@@ -106,11 +106,6 @@ func ErrTokenUnknown(token string) error {
 	return errors.New("via: unknown token: " + strconv.Quote(token))
 }
 
-// ErrEntryPointFlagNotFirst reports an entry-point flag that is not the first argument.
-func ErrEntryPointFlagNotFirst(flag, appName, command string) error {
-	return fmt.Errorf("via: the entry-point flag %q is only valid as the first argument; try '%s help %s'", flag, appName, command)
-}
-
 // ErrValInvalid reports a val that is not valid for a parameter.
 func ErrValInvalid(raw, name string) error {
 	return fmt.Errorf("via: val %q is not valid for %s", raw, name)

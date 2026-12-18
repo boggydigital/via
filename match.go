@@ -22,9 +22,13 @@ func suggestionThreshold(token string) int {
 // uniquePrefix finds the unique item whose name matches prefix.
 // Exact match wins; then unique prefix match. Case-insensitive.
 // In strict mode, exact match only.
+// The collapse function maps a matched item to its reported form — nil keeps
+// the item as-is. Used to collapse command verbs and aliases to distinct
+// commands: a single collapsed match is returned as the match, and the
+// ambiguity error lists the distinct collapsed forms.
 // Returns (name, nil) if matched, ("", nil) if no match,
 // or ("", error) if ambiguous.
-func (s *Server) uniquePrefix(items []string, prefix, kind string) (string, error) {
+func (s *Server) uniquePrefix(items []string, prefix, kind string, collapse func(string) string) (string, error) {
 
 	lower := strings.ToLower(prefix)
 
@@ -39,11 +43,11 @@ func (s *Server) uniquePrefix(items []string, prefix, kind string) (string, erro
 	}
 
 	var matches []string
+
 	for _, item := range items {
 		if strings.HasPrefix(strings.ToLower(item), lower) {
 			matches = append(matches, item)
 		}
-
 	}
 	switch len(matches) {
 	case 0:
@@ -51,6 +55,21 @@ func (s *Server) uniquePrefix(items []string, prefix, kind string) (string, erro
 	case 1:
 		return matches[0], nil
 	default:
+		if collapse != nil {
+			seen := make(map[string]bool, len(matches))
+			collapsed := make([]string, 0, len(matches))
+			for _, m := range matches {
+				c := collapse(m)
+				if !seen[c] {
+					seen[c] = true
+					collapsed = append(collapsed, c)
+				}
+			}
+			if len(collapsed) == 1 {
+				return collapsed[0], nil
+			}
+			matches = collapsed
+		}
 		sort.Strings(matches)
 		return "", ErrMatchAmbiguous(kind, prefix, matches...)
 	}

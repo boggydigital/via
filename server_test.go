@@ -120,6 +120,27 @@ func TestValidateCatchesVerbCollidingWithAlias(t *testing.T) {
 	equalValues(t, strings.Contains(err.Error(), "restore"), true)
 }
 
+func TestValidateCatchesAliasCollidingWithVerb(t *testing.T) {
+
+	t.Parallel()
+
+	s := NewServer("myapp")
+
+	s.Cmd("backup", nil)
+
+	restore := s.Cmd("restore", nil)
+
+	// Directly add the alias — the registration check would reject it,
+	// so this exercises the validate() alias-duplicate branch.
+	restore.aliases = append(restore.aliases, "backup")
+
+	err := s.verify()
+
+	hasError(t, err, true)
+
+	equalValues(t, strings.Contains(err.Error(), "backup"), true)
+}
+
 func TestAmbiguousCandidatesIncludesAliasOnlyMatch(t *testing.T) {
 
 	t.Parallel()
